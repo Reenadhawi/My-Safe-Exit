@@ -1,0 +1,11 @@
+{
+  "name": "MSE Builder — My Safe Exit · Final Patch v6.3",
+  "id": "mse-builder-dev-2026-b6-v63",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "networkAccess": { "allowedDomains": ["none"] }
+}

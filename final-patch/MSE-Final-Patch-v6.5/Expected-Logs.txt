@@ -1,0 +1,98 @@
+Expected logs — strict local mock (a clean file; on your file the counts of already-done v6.4 items show as 'already'). The mock has no avatar colours or card layout data: in Figma, 'colours fixed' and 'laid out horizontally' depend on the real structure, which Check reports first.
+
+=== run 1 check
+MSE Builder — Final Patch · v6.5 · read-only check
+File: OK (new graduation file). Page: OK.
+Variables: 48 / 99 (48 existing + 0 / 51 Batch 6)
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+(The 24 Batch 6 variables are checked as planned values until Build creates them.)
+Launchers: 0 / 9 (section not created yet)
+QR scan line part: not created yet
+Interaction targets resolved: 1870 · nothing missing
+(Identity texts and layout fixes are checked after Build creates the v6.4 variables.)
+Planned reactions: 1932 on 1870 layers · invalid: 0
+Interaction targets with Batch 6 interactions: 0 / 1870 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 0 / 9
+Check passed: Batch 6 can be built.
+DONE true
+=== run 2 build
+MSE Builder — Final Patch · v6.5
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 51 created, 0 already present · the 48 existing variables unchanged.
+Flow launchers: 9 built, 0 already present (section "Presentation · Flow Launchers", not part of the 62 main frames).
+Helper overlays: 4 built (toast "Location confirmed", demo accounts; EN + AR) · Log In email text bound to loginEmail: 4 new, 0 already.
+Identity texts: hNameEN 20 · uNameEN 6 · hNameAR 20 · uNameAR 6 · uEmail 4 · loginEmail 4 · greetEN 2 · greetAR 2 · hJoinedEN 8 · hJoinedAR 8 · hOwnerEN 16 · hOwnerAR 16 · uInitEN 2 · uInitAR 2 · bound now 112, already 4
+Fire Risk Notifications card: 12 widened, 0 already
+Empty invitation message: 0 shown / widened (already readable ones are left as they are).
+Prepared times: 223 aligned to one simulated time (Wed 2 Dec 20:22; Since 18:05) · e.g. Since 15:46 → Since 18:05 ; Since 15:46 → Since 18:05 ; Since 15:48 → Since 18:05 ; Since 15:48 → Since 18:05
+Member avatars: 0 colours fixed (each person keeps the colour from the full list) · owner initial bound: 32
+Empty invitation card: 8 container(s) now fit their content
+Fire Risk Notifications card: 0 laid out horizontally · not changed (not a vertical auto-layout card): EN · role=owner, status=fire (undefined); EN · role=owner, status=fireHall (undefined); EN · role=member, status=fire (undefined); EN · role=member, status=fireHall (undefined)
+QR scan line part created (9:42182): pos=top / pos=bottom, a copy of the existing line.
+EN · Join as Guest · ready: animated scan line added inside the 220×220 scanner (static line hidden, kept).
+AR · Join as Guest · ready: animated scan line added inside the 220×220 scanner (static line hidden, kept).
+Reaction check: IF / ELSE and AND / OR conditions stored exactly, keys, after delay, variable-to-variable, all transitions used — accepted.
+Interactions: 1904 layers wired, 0 already up to date, 0 left unchanged, 0 failed · 1968 reactions on 1904 layers.
+Removed 2 flow(s) that Figma created automatically while writing interactions: Flow 1 → Flow 01 · Main demo · first-time user (EN), Flow 2 → EN / 00 Device Home.
+Flow starting points: 9 / 9 · no other flows.
+QR scan line: EN: no overlap with any control · AR: no overlap with any control
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 99 / 99
+Interaction targets with Batch 6 interactions: 1904 / 1904 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 9 / 9
+Batch 6 complete.
+DONE true
+=== run 3 build
+MSE Builder — Final Patch · v6.5
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 0 created, 51 already present · the 48 existing variables unchanged.
+Flow launchers: 0 built, 9 already present (section "Presentation · Flow Launchers", not part of the 62 main frames).
+Helper overlays: 0 built (toast "Location confirmed", demo accounts; EN + AR) · Log In email text bound to loginEmail: 0 new, 4 already.
+Identity texts: hNameEN 20 · uNameEN 6 · hNameAR 20 · uNameAR 6 · uEmail 4 · loginEmail 4 · greetEN 2 · greetAR 2 · hJoinedEN 8 · hJoinedAR 8 · hOwnerEN 16 · hOwnerAR 16 · uInitEN 2 · uInitAR 2 · bound now 0, already 116
+Fire Risk Notifications card: 0 widened, 12 already
+Empty invitation message: 0 shown / widened (already readable ones are left as they are).
+Prepared times: 0 aligned to one simulated time (Wed 2 Dec 20:22; Since 18:05), 223 already aligned
+Member avatars: 0 colours fixed (each person keeps the colour from the full list) · owner initial bound: 0
+Empty invitation card: 0 container(s) now fit their content
+Fire Risk Notifications card: 0 laid out horizontally · not changed (not a vertical auto-layout card): EN · role=owner, status=fire (undefined); EN · role=owner, status=fireHall (undefined); EN · role=member, status=fire (undefined); EN · role=member, status=fireHall (undefined)
+Reaction check: IF / ELSE and AND / OR conditions stored exactly, keys, after delay, variable-to-variable, all transitions used — accepted.
+Interactions: 0 layers wired, 1904 already up to date, 0 left unchanged, 0 failed · 1968 reactions on 1904 layers.
+Flow starting points: 9 / 9 · no other flows.
+QR scan line: EN: no overlap with any control · AR: no overlap with any control
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 99 / 99
+Interaction targets with Batch 6 interactions: 1904 / 1904 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 9 / 9
+Batch 6 complete.
+DONE true
+=== run 4 check
+MSE Builder — Final Patch · v6.5 · read-only check
+File: OK (new graduation file). Page: OK.
+Variables: 99 / 99 (48 existing + 51 / 51 Batch 6)
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Launchers: 9 / 9
+QR scan line part: present · EN: no overlap with any control · AR: no overlap with any control
+Interaction targets resolved: 1904 · nothing missing
+Identity texts: hNameEN 20 · uNameEN 6 · hNameAR 20 · uNameAR 6 · uEmail 4 · loginEmail 4 · greetEN 2 · greetAR 2 · hJoinedEN 8 · hJoinedAR 8 · hOwnerEN 16 · hOwnerAR 16 · uInitEN 2 · uInitAR 2 (to bind) · bound now 0, already 116
+Fire Risk Notifications card: 0 to widen, 12 already
+Empty invitation message: 0 to show (already readable ones are left as they are).
+Prepared times: 0 to align to one simulated time (Wed 2 Dec 20:22; Since 18:05), 223 already aligned
+Member avatars: 0 colours to fix (each person keeps the colour from the full list) · owner initial bound: 0
+Empty invitation card: 0 container(s) to fit their content
+Fire Risk Notifications card: 0 to lay out horizontally · not changed (not a vertical auto-layout card): EN · role=owner, status=fire (undefined); EN · role=owner, status=fireHall (undefined); EN · role=member, status=fire (undefined); EN · role=member, status=fireHall (undefined)
+Planned reactions: 1968 on 1904 layers · invalid: 0
+Interaction targets with Batch 6 interactions: 1904 / 1904 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 9 / 9
+Batch 6 interactions up to date: 1904 / 1904
+Check passed: Batch 6 is complete and up to date.
+DONE true
