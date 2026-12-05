@@ -1,0 +1,787 @@
+// MSE Builder — My Safe Exit · Batch 6 (v6.0): Interactions, Animations and Presentation Controls
+// Adds prototype interactions to the existing 62 main frames and their components, 24 approved variables,
+// 9 flow launcher helper frames ("Presentation · Flow Launchers"), flow starting points, pulse loops and the QR scan line.
+// Works only in the new graduation file. Never deletes or rebuilds anything from Batches 0–5. Academic simulation only:
+// no real calls, no tel: links, no connection to emergency services.
+const VERSION = 'MSE Builder — Batch 6 · v6.0';
+const EXPECT_FILE_KEY = '3mBBe4ypBor3526W3hEiIU';
+const FINAL_PAGE_ID = '30:2';
+const TAG = 'b6', OWN = 'b6r';
+const SCREEN_SECTIONS = ['Batch 1 · Auth & Home Setup', 'Batch 2 · Home & Monitoring', 'Batch 3 · Fire Alert & Emergency', 'Batch 4 · Members & Guest Access', 'Batch 5 · Settings'];
+const LAUNCH_SEC = ['Presentation · Flow Launchers', 30600, 0, 3960, 1000];
+const SCAN_SEC = 'Components · Parts · Batch 3';           // the scan-line part is kept with the other animated parts
+const SCAN_SET = 'MSE / Part / Scan Line';
+const KEY = { F: 70, H: 72, N: 78, X: 88, E: 69, D: 68 };
+const MAIN = 'ALBOGAMI-01', HOST = 'ALSAFA-22', DEMO = 'MSE-2614';
+const HOMES = [[MAIN, 'main'], [HOST, 'host'], [DEMO, 'demo']];
+const ACCTS = ['reena', 'rolan', 'hanan', 'haneen', 'mashael', 'guest1', 'alsafa', 'demo'];
+const MEMBERS = ['rolan', 'hanan', 'haneen', 'mashael'];   // memberSet flag order
+const ROOMS = ['none', 'bed1', 'bath', 'bed2', 'hall', 'majlis', 'lounge', 'kitchen'];
+const DURS = ['24h', '3d', '1w', 'c2h', 'c2d', 'c2w'];
+// the 24 approved Batch 6 variables (name → [type, default])
+const NEW_VARS = Object.assign({},
+  ...ACCTS.map(a => ({ ['home_' + a]: ['STRING', { reena: MAIN, rolan: MAIN, hanan: MAIN, haneen: MAIN, mashael: MAIN, alsafa: HOST }[a] || 'none'] })),
+  ...ACCTS.map(a => ({ ['role_' + a]: ['STRING', { reena: 'owner', rolan: 'member', hanan: 'member', haneen: 'member', mashael: 'member', alsafa: 'owner' }[a] || 'none'] })),
+  { scn_main: ['STRING', 'normal'], scn_host: ['STRING', 'normal'], scn_demo: ['STRING', 'normal'],
+    off_main: ['BOOLEAN', false], off_host: ['BOOLEAN', false], off_demo: ['BOOLEAN', false],
+    faPending: ['BOOLEAN', false], flowId: ['STRING', 'none'] });
+const OLD_VARS = ['scenario', 'isFire', 'notFire', 'offline', 'recovered', 'room', 'loggedIn', 'account', 'role', 'home', 'primaryHome', 'visiting', 'guestExpired', 'pendingRoom', 'viewRoom', 'online', 'signupState', 'loginState', 'resetState', 'setupState', 'createHomeState', 'joinHomeState', 'guestScanState', 'homeStatus', 'notifList', 'smokeGroup', 'unread', ...ACCTS.map(a => 'loc_' + a), 'memberSet', 'rmTarget', 'inviteDur', 'customState', 'newInvite', 'inviteHome', 'guest1Status', 'newStatus', 'qrInvite', 'revokeTarget', 'guestEndReason', 'primaryRole', 'lang'];
+
+let errCount = 0, warnCount = 0;
+function errText(e) { return (e && e.message) + (e && e.stack ? ' | stack: ' + String(e.stack).split('\n').slice(0, 3).join(' / ') : ''); }
+function log(s) { if (/^ERROR/.test(s)) errCount++; if (/^WARNING/.test(s)) warnCount++; figma.ui.postMessage({ type: 'log', text: s }); }
+
+// ───────────────────────── file access ─────────────────────────
+async function guard() {
+  const key = figma.fileKey;
+  if (!key) { log('STOP: the file key could not be read. Nothing was changed.'); return null; }
+  if (key !== EXPECT_FILE_KEY) { log('STOP: this is not the new graduation file (' + key + '). Nothing was changed.'); return null; }
+  const page = await figma.getNodeByIdAsync(FINAL_PAGE_ID);
+  if (!page || page.type !== 'PAGE' || page.name !== 'Final Graduation Prototype') { log('STOP: page "Final Graduation Prototype" not found. Nothing was changed.'); return null; }
+  return page;
+}
+const section = (page, name) => page.children.find(c => c.type === 'SECTION' && c.name === name);
+let VARS = {}, COL = null;
+async function stateVars() {
+  const cols = await figma.variables.getLocalVariableCollectionsAsync();
+  const col = cols.find(c => c.name === 'MSE / Prototype State'); if (!col) throw new Error('Collection "MSE / Prototype State" not found');
+  const vars = {}; for (const id of col.variableIds) { const v = await figma.variables.getVariableByIdAsync(id); if (v) vars[v.name] = v; }
+  COL = col; VARS = vars; return vars;
+}
+let FR = {}, SETS = {};
+function indexPage(page) {
+  FR = {}; SETS = {};
+  for (const sec of page.children) for (const n of (sec.children || [])) {
+    if (n.type === 'COMPONENT_SET') (SETS[n.name] = SETS[n.name] || []).push(n);
+    if (n.type === 'FRAME' && (SCREEN_SECTIONS.includes(sec.name) || sec.name === LAUNCH_SEC[0])) (FR[n.name] = FR[n.name] || []).push(n);
+  }
+}
+function frame(L, num) {
+  const keys = Object.keys(FR).filter(k => k.startsWith(L + ' / ' + num + ' '));
+  if (keys.length !== 1 || FR[keys[0]].length !== 1) throw new Error('Frame ' + L + ' / ' + num + ' found ' + (keys.length ? FR[keys[0]].length : 0) + ' times');
+  return FR[keys[0]][0];
+}
+function setByName(name) { const a = SETS[name] || []; if (a.length !== 1) throw new Error('Component set "' + name + '" found ' + a.length + ' times'); return a[0]; }
+const parseVariant = name => Object.fromEntries(name.split(', ').map(p => p.split('=')));
+const box = n => n.absoluteBoundingBox || { x: n.x, y: n.y, width: n.width, height: n.height };
+function insideInstance(n, container) { for (let p = n.parent; p && p !== container; p = p.parent) if (p.type === 'INSTANCE') return true; return false; }
+function hotspot(container, name, rank) {
+  const all = container.findAll(k => k.name === name && !insideInstance(k, container));   // never a layer of a nested instance
+  all.sort((a, b) => (box(a).y - box(b).y) || (box(a).x - box(b).x));
+  return all[rank] || null;
+}
+function arName(key, en, rank) {
+  const m = (DATA.armap[key] || []).find(p => p[0] === en && p[1] === rank);
+  return m ? [m[2], m[3]] : null;
+}
+
+// ───────────────────────── action compiler ─────────────────────────
+let ALIAS = true;   // set variable to another variable's value (checked with a probe before any wiring)
+const T = { nav: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.26 }, ov: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.36 },
+  alert: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.35 }, toast: { type: 'SMART_ANIMATE', easing: { type: 'EASE_OUT' }, duration: 0.22 },
+  tab: { type: 'DISSOLVE', easing: { type: 'EASE_OUT' }, duration: 0.2 }, blink: { type: 'DISSOLVE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 0.2 },
+  pulse: { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 0.9 }, hazard: { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 1 },
+  scan: { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 1 } };
+function V(name) { const v = VARS[name]; if (!v) throw new Error('Variable "' + name + '" missing'); return v; }
+function lit(name, val) {
+  const v = V(name), t = v.resolvedType;
+  if (t === 'BOOLEAN' && typeof val !== 'boolean') throw new Error('Variable ' + name + ' is BOOLEAN, value ' + JSON.stringify(val));
+  if (t === 'STRING' && typeof val !== 'string') throw new Error('Variable ' + name + ' is STRING, value ' + JSON.stringify(val));
+  return { type: t, resolvedType: t, value: val };
+}
+const ref = name => ({ type: 'VARIABLE_ALIAS', resolvedType: V(name).resolvedType, value: { type: 'VARIABLE_ALIAS', id: V(name).id } });
+function cond(c) {
+  const [op, ...a] = c;
+  if (op === 'eq' || op === 'ne') return { type: 'EXPRESSION', resolvedType: 'BOOLEAN', value: { expressionFunction: op === 'eq' ? 'EQUALS' : 'NOT_EQUAL', expressionArguments: [ref(a[0]), lit(a[0], a[1])] } };
+  if (op === 'and' || op === 'or') { const parts = a.filter(Boolean).map(cond); if (!parts.length) throw new Error('empty ' + op);
+    return parts.reduce((x, y) => ({ type: 'EXPRESSION', resolvedType: 'BOOLEAN', value: { expressionFunction: op === 'and' ? 'AND' : 'OR', expressionArguments: [x, y] } })); }
+  throw new Error('unknown condition ' + op);
+}
+function dest(L, num) { return frame(L, num); }
+function compile(ops, L, depth = 0) {
+  const out = [];
+  for (const op of ops) {
+    if (op.set) for (const [k, v] of Object.entries(op.set)) out.push({ type: 'SET_VARIABLE', variableId: V(k).id, variableValue: lit(k, v) });
+    else if (op.alias) for (const [k, src] of Object.entries(op.alias)) { if (V(k).resolvedType !== V(src).resolvedType) throw new Error('alias type ' + k + '←' + src); out.push({ type: 'SET_VARIABLE', variableId: V(k).id, variableValue: ref(src) }); }
+    else if (op.if) { if (depth) throw new Error('nested conditional'); if (!op.if.length) continue;
+      op.if.forEach(([c], i) => { if (!c && i !== op.if.length - 1) throw new Error('else block is not last'); });
+      out.push({ type: 'CONDITIONAL', conditionalBlocks: op.if.map(([c, a]) => { const acts = compile(a, L, depth + 1); if (!acts.length) throw new Error('empty block'); return c ? { condition: cond(c), actions: acts } : { actions: acts }; }) }); }
+    else if (op.go) { const d = dest(op.L || L, op.go); out.push({ type: 'NODE', destinationId: d.id, navigation: 'NAVIGATE', transition: T[op.t || 'nav'] || null, resetScrollPosition: true }); }
+    else if (op.ov) { const d = dest(op.L || L, op.ov); out.push({ type: 'NODE', destinationId: d.id, navigation: 'OVERLAY', transition: T[op.t || 'ov'] || null }); }
+    else if (op.swap) { const d = dest(op.L || L, op.swap); out.push({ type: 'NODE', destinationId: d.id, navigation: 'SWAP', transition: T[op.t || 'alert'] || null }); }
+    else if (op.change) { out.push({ type: 'NODE', destinationId: op.change.id, navigation: 'CHANGE_TO', transition: T[op.t || 'toast'] || null }); }
+    else if (op.back) out.push({ type: 'BACK' });
+    else if (op.close) out.push({ type: 'CLOSE' });
+    else throw new Error('unknown op ' + JSON.stringify(op));
+  }
+  return out;
+}
+const onClick = (ops, L) => ({ trigger: { type: 'ON_CLICK' }, actions: compile(ops, L) });
+const afterDelay = (s, ops, L) => ({ trigger: { type: 'AFTER_TIMEOUT', timeout: s }, actions: compile(ops, L) });
+const onKey = (k, ops, L) => ({ trigger: { type: 'ON_KEY_DOWN', device: 'KEYBOARD', keyCodes: [KEY[k]] }, actions: compile(ops, L) });
+
+// ───────────────────────── state macros ─────────────────────────
+// A guarded sequence: every step runs only while `g` holds (Figma conditionals cannot be nested).
+function guarded(g, ops) {
+  const out = []; let pend = [];
+  const flush = () => { if (pend.length) out.push({ if: [[g, pend]] }); pend = []; };
+  for (const op of ops) {
+    if (op.set || op.alias) { pend.push(op); continue; }
+    flush();
+    if (op.if) out.push({ if: op.if.map(([c, a]) => [c ? ['and', g, c] : g, a]) });
+    else out.push({ if: [[g, [op]]] });
+  }
+  flush(); return out;
+}
+// copy one variable into another (alias when Figma accepts it, otherwise one block per possible value)
+function copy(dst, src, domain) { return ALIAS ? [{ alias: { [dst]: src } }] : [{ if: domain.map(v => [['eq', src, v], [{ set: { [dst]: v } }]]) }]; }
+// per-account variables
+function loadFromAcct(dst, prefix, domain) {
+  return ALIAS ? [{ if: ACCTS.map(a => [['eq', 'account', a], [{ alias: { [dst]: prefix + a } }]]) }]
+    : [{ if: ACCTS.flatMap(a => domain.map(v => [['and', ['eq', 'account', a], ['eq', prefix + a, v]], [{ set: { [dst]: v } }]])) }];
+}
+function storeToAcct(prefix, src, domain) {
+  return ALIAS ? [{ if: ACCTS.map(a => [['eq', 'account', a], [{ alias: { [prefix + a]: src } }]]) }]
+    : [{ if: ACCTS.flatMap(a => domain.map(v => [['and', ['eq', 'account', a], ['eq', src, v]], [{ set: { [prefix + a]: v } }]])) }];
+}
+const HOMEV = ['none', MAIN, HOST, DEMO], ROLEV = ['none', 'owner', 'member', 'guest'], SCN = ['normal', 'fire', 'fireHall'];
+// the current home's own simulated state (one per home, never copied from another home)
+function loadHome(sel = 'home') {
+  if (ALIAS) return [{ if: [...HOMES.map(([id, k]) => [['eq', sel, id], [{ alias: { scenario: 'scn_' + k, offline: 'off_' + k } }]]), [null, [{ set: { scenario: 'normal', offline: false } }]]] }, { set: { recovered: false } }];
+  return [{ if: [...HOMES.flatMap(([id, k]) => SCN.flatMap(s => [false, true].map(o => [['and', ['eq', sel, id], ['eq', 'scn_' + k, s], ['eq', 'off_' + k, o]], [{ set: { scenario: s, offline: o } }]]))), [null, [{ set: { scenario: 'normal', offline: false } }]]] }, { set: { recovered: false } }];
+}
+function storeHome() {
+  if (ALIAS) return [{ if: HOMES.map(([id, k]) => [['eq', 'home', id], [{ alias: { ['scn_' + k]: 'scenario', ['off_' + k]: 'offline' } }]]) }];
+  return [{ if: HOMES.flatMap(([id, k]) => SCN.flatMap(s => [false, true].map(o => [['and', ['eq', 'home', id], ['eq', 'scenario', s], ['eq', 'offline', o]], [{ set: { ['scn_' + k]: s, ['off_' + k]: o } }]]))) }];
+}
+// derived view state (Batch 6 requirements 1, 2, 10, 15): booleans, home status, notification list and unread count
+function derive() {
+  return [
+    { if: [[['eq', 'scenario', 'normal'], [{ set: { isFire: false, notFire: true } }]], [null, [{ set: { isFire: true, notFire: false } }]]] },
+    { if: [[['eq', 'offline', true], [{ set: { online: false } }]], [null, [{ set: { online: true } }]]] },
+    { if: [[['eq', 'scenario', 'fire'], [{ set: { homeStatus: 'fire' } }]], [['eq', 'scenario', 'fireHall'], [{ set: { homeStatus: 'fireHall' } }]],
+      [['eq', 'offline', true], [{ set: { homeStatus: 'offline' } }]], [['eq', 'recovered', true], [{ set: { homeStatus: 'recovered' } }]], [null, [{ set: { homeStatus: 'normal' } }]]] },
+    { set: { notifList: 'default' } }, ...unread()];
+}
+function unread() {
+  return [{ if: [[['and', ['eq', 'role', 'owner'], ['eq', 'homeStatus', 'normal']], [{ set: { unread: '1' } }]], [['eq', 'role', 'owner'], [{ set: { unread: '2' } }]],
+    [['eq', 'homeStatus', 'normal'], [{ set: { unread: '0' } }]], [null, [{ set: { unread: '1' } }]]] }];
+}
+// where the app opens (Claude launchTarget): emergency first, then home, then the account's setup / ended screen
+function launch(first = []) {
+  return [{ if: [...first, [['and', ['eq', 'home', 'none'], ['eq', 'guestExpired', true]], [{ go: '28' }]], [['eq', 'home', 'none'], [{ set: { setupState: 'new' } }, { go: '06' }]],
+    [['eq', 'isFire', true], [{ go: '19' }]], [null, [{ go: '13' }]]] }];
+}
+const inviteHomeOps = () => [{ if: [[['eq', 'home', DEMO], [{ set: { inviteHome: 'new' } }]], [null, [{ set: { inviteHome: 'sample' } }]]] }];
+// log in to the device's known account: its own home, role and location (a removed member has none any more)
+function loginOps() {
+  return [{ if: [[['eq', 'account', 'none'], [{ set: { account: 'reena' } }]]] },   // the prepared Log In fields are Reena's (reena@example.com)
+    { set: { loggedIn: true, loginState: 'empty', visiting: false, guestExpired: false, faPending: false } },
+    ...loadFromAcct('home', 'home_', HOMEV), ...loadFromAcct('role', 'role_', ROLEV), ...copy('primaryHome', 'home', HOMEV), ...copy('primaryRole', 'role', ROLEV),
+    ...loadFromAcct('room', 'loc_', ROOMS), ...loadHome(), ...derive(), ...inviteHomeOps(), ...launch()];
+}
+// end a guest session and return to the account's own data (expiry, revocation, voluntary end or log out)
+function restorePrimary(g) {
+  return guarded(g, [...copy('home', 'primaryHome', HOMEV), ...copy('role', 'primaryRole', ROLEV), ...loadFromAcct('room', 'loc_', ROOMS), ...loadHome(), ...derive(), ...inviteHomeOps()]);
+}
+const NOHOME = { home: 'none', role: 'none', room: 'none', scenario: 'normal', offline: false, isFire: false, notFire: true, online: true, recovered: false, homeStatus: 'normal', notifList: 'default', unread: '0', faPending: false };
+function endVisit(reason) {   // reason: 'ended' (voluntary) | 'expired'
+  const g = ['and', ['eq', 'visiting', true], ['ne', 'primaryHome', 'none']];
+  const nohome = ['and', ['eq', 'visiting', true], ['eq', 'primaryHome', 'none']];
+  return [...restorePrimary(g),
+    { if: [[nohome, reason === 'expired' ? [{ set: Object.assign({}, NOHOME, { visiting: false, guestExpired: true, guestEndReason: 'expired' }) }, { go: '28' }]
+                                         : [{ set: Object.assign({}, NOHOME, { visiting: false, guestExpired: false, setupState: 'new' }) }, { go: '06' }]],
+      [['and', g, ['eq', 'isFire', true]], [{ set: { visiting: false, guestExpired: false } }, { go: '19' }]],
+      [g, [{ set: { visiting: false, guestExpired: false } }, { go: '13' }]]] }];
+}
+function logoutOps() {
+  return [...restorePrimary(['and', ['eq', 'visiting', true], ['ne', 'primaryHome', 'none']]),
+    { if: [[['and', ['eq', 'visiting', true], ['eq', 'primaryHome', 'none']], [{ set: NOHOME }]]] },
+    { set: { visiting: false, guestExpired: false, loggedIn: false, loginState: 'empty', faPending: false } }, { go: '04' }];
+}
+function setOwnHome(id, role) {   // Create Home / Join Home: the account's own home and role
+  const s = { home: id, primaryHome: id, role, primaryRole: role, visiting: false, guestExpired: false };
+  return [{ set: s }, { if: ACCTS.map(a => [['eq', 'account', a], [{ set: { ['home_' + a]: id, ['role_' + a]: role } }]]) },
+    ...loadFromAcct('room', 'loc_', ROOMS), ...loadHome(), ...derive(), ...inviteHomeOps()];
+}
+function rejoinMemberFlag() {   // a removed member who joins again with the home password is listed again
+  const blocks = [];
+  MEMBERS.forEach((m, i) => { for (let k = 0; k < 16; k++) { const bits = k.toString(2).padStart(4, '0'); if (bits[i] === '1') continue;
+    blocks.push([['and', ['eq', 'account', m], ['eq', 'memberSet', bits]], [{ set: { memberSet: bits.slice(0, i) + '1' + bits.slice(i + 1) } }]]); } });
+  return [{ if: blocks }];
+}
+function guestJoinOps() {   // scan a valid invitation: visit the other home as a guest (the account's own data is kept)
+  return [{ set: { visiting: true, guestExpired: false, role: 'guest', guestScanState: 'ready' } },
+    { if: [[['eq', 'primaryHome', MAIN], [{ set: { home: HOST } }]], [null, [{ set: { home: MAIN } }]]] },
+    ...guarded(['eq', 'primaryHome', 'none'], loadFromAcct('room', 'loc_', ROOMS)),
+    { if: [[['ne', 'primaryHome', 'none'], [{ set: { room: 'none' } }]]] },
+    ...loadHome(), ...derive(), { go: '11' }];
+}
+function storeLocation() {   // the confirmed room becomes the account's saved location (not while visiting another home with an own home)
+  return guarded(['or', ['eq', 'visiting', false], ['eq', 'primaryHome', 'none']], storeToAcct('loc_', 'room', ROOMS));
+}
+const setRoom = r => [{ set: { room: r, pendingRoom: r } }, ...storeLocation()];
+const openSelect = () => [...copy('pendingRoom', 'room', ROOMS), { go: '16' }];
+// presentation keys (simulation only)
+function fireOps(s) { return [{ set: { scenario: s, recovered: false, faPending: true } }, ...storeHome(), ...derive()]; }
+function normalOps() { return [{ if: [[['eq', 'isFire', true], [{ set: { recovered: true } }]], [null, [{ set: { recovered: false } }]]] }, { set: { scenario: 'normal', offline: false, faPending: false } }, ...storeHome(), ...derive()]; }
+function lostOps() { return [{ if: [[['eq', 'offline', true], [{ set: { offline: false } }]], [null, [{ set: { offline: true } }]]] }, ...storeHome(), ...derive()]; }
+function expireOps(withNav) {
+  const ops = endVisit('expired');
+  if (withNav) return ops;
+  // app closed: the same state change, no navigation (the next App Icon tap opens the right screen)
+  return ops.map(op => op.if ? { if: op.if.map(([c, a]) => [c, a.filter(x => !x.go)]).filter(b => b[1].length) } : op).filter(op => !op.if || op.if.length);
+}
+// a key never navigates to the screen it is pressed on (no self-navigation)
+function stripSelf(ops, num) { return ops.map(op => op.if ? { if: op.if.map(([c, a]) => [c, a.filter(x => x.go !== num)]).filter(b => b[1].length) } : op).filter(op => !(op.go === num) && (!op.if || op.if.length)); }
+function keyReactions(cat, L, num) {
+  const app = cat === 'app', ov = cat === 'overlay', alert = cat === 'alert';
+  const R = [];
+  for (const [k, s] of [['F', 'fire'], ['H', 'fireHall']]) {
+    const nav = app ? [{ ov: '18', t: 'alert' }] : ov ? [{ swap: '18', t: 'alert' }] : [];
+    R.push(onKey(k, stripSelf([...fireOps(s), ...nav], num), L));
+  }
+  const inApp = app || ov || alert;
+  R.push(onKey('N', stripSelf([...normalOps(), ...(inApp ? [{ go: '13' }] : [])], num), L));
+  if (cat !== 'device') R.push(onKey('X', [{ set: { faPending: false } }, { go: '00' }], L));
+  R.push(onKey('E', stripSelf(expireOps(inApp), num), L));
+  R.push(onKey('D', lostOps(), L));
+  return R.filter(r => r.actions.length);
+}
+const KEYCAT = { '00': 'device', '01': 'pre', '02': 'pre', '03': 'pre', '04': 'pre', '05': 'pre', '06': 'pre', '07': 'pre', '08': 'pre', '09': 'pre', '10': 'pre', '28': 'pre',
+  '11': 'app', '13': 'app', '14': 'app', '15': 'app', '16': 'app', '17': 'app', '19': 'app', '20': 'app', '22': 'app', '24': 'app', '29': 'app',
+  '18': 'alert', '21': 'overlay', '23': 'overlay', '25': 'overlay', '26': 'overlay', '27': 'overlay', '30': 'overlay', '31': 'overlay' };
+
+// ───────────────────────── wiring table ─────────────────────────
+// Each rule: [set (with {L}), variant filter, EN layer name, rank, ops(L, props)] — AR layers are found through the approved EN↔AR map.
+const ALL = () => true;
+const P = f => (L, p) => f(p, L);
+const toggleLang = num => (L) => [{ set: { lang: L === 'EN' ? 'ar' : 'en' } }, { go: num, L: L === 'EN' ? 'AR' : 'EN' }];
+const fireOpen = () => [{ set: { faPending: false } }, { go: '19' }];
+function RULES() {
+  const r = [];
+  const S = (set, filt, name, rank, ops, why) => r.push({ set, filt, name, rank, ops, why });
+  const INERT = (set, name, rank, why) => S(set, ALL, name, rank, () => [], why);
+  // Batch 1 · state sets
+  for (const [set, st, btn, num] of [['Create Account', 'signupState', 'Create Account', '03'], ['Log In', 'loginState', 'Log In', '04'], ['Create Home', 'createHomeState', 'Create Home', '07'], ['Join Existing Home', 'joinHomeState', 'Join Home', '09']]) {
+    const base = 'MSE / Screen / {L} / ' + set;
+    S(base, ALL, '↪ Back', 0, () => [{ back: 1 }]);
+    for (const inp of DATA.inputs[set]) S(base, ALL, inp, 0, () => [{ set: { [st]: 'filled' } }]);   // simulated typing: the prepared filled state
+    const submit = set === 'Create Account' ? [{ set: { account: 'demo', loggedIn: true, signupState: 'empty', visiting: false, guestExpired: false, home: 'none', role: 'none', primaryHome: 'none', primaryRole: 'none', home_demo: 'none', role_demo: 'none', loc_demo: 'none', room: 'none', setupState: 'new' } }, { go: '06' }]
+      : set === 'Log In' ? loginOps()
+      : set === 'Create Home' ? [...setOwnHome(DEMO, 'owner'), { set: { createHomeState: 'empty', newInvite: 'none', newStatus: 'active', inviteDur: '24h' } }, { go: '08' }]
+      : [...setOwnHome(MAIN, 'member'), ...rejoinMemberFlag(), { set: { joinHomeState: 'empty' } }, ...launch()];
+    S(base, p => p.state === 'filled', '↪ ' + btn, 0, () => submit);
+    S(base, p => p.state === 'empty', '↪ ' + btn, 0, () => [{ set: { [st]: 'required' } }]);
+    S(base, p => p.state !== 'filled' && p.state !== 'empty', '↪ ' + btn, 0, () => [], 'review state: the form keeps its message until a field is tapped');
+    INERT(base, '↪ Show or hide password', 0, 'no shown-password state is designed'); INERT(base, '↪ Show or hide password', 1, 'no shown-password state is designed');
+  }
+  S('MSE / Screen / {L} / Create Account', ALL, '↪ Language', 0, toggleLang('03'));
+  S('MSE / Screen / {L} / Create Account', ALL, '↪ Log In', 0, () => [{ set: { loginState: 'empty' } }, { go: '04' }]);
+  S('MSE / Screen / {L} / Log In', ALL, '↪ Language', 0, toggleLang('04'));
+  S('MSE / Screen / {L} / Log In', ALL, '↪ Forgot password?', 0, () => [{ set: { resetState: 'empty' } }, { go: '05' }]);
+  S('MSE / Screen / {L} / Log In', ALL, '↪ Create Account', 0, () => [{ set: { signupState: 'empty' } }, { go: '03' }]);
+  S('MSE / Screen / {L} / Reset Password', ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S('MSE / Screen / {L} / Reset Password', ALL, '↪ Send Reset Link', 0, () => [{ set: { resetState: 'sent' } }]);
+  INERT('MSE / Screen / {L} / Reset Password', 'Input · rp_email', 0, 'the prepared email is shown in the sent state');
+  S('MSE / Screen / {L} / Reset Password', ALL, '↪ Back to Log In', 0, () => [{ set: { loginState: 'empty' } }, { go: '04' }]);
+  const SU = 'MSE / Screen / {L} / Set Up Your Home';
+  S(SU, ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S(SU, ALL, '↪ Create a Home Become the Home Ow', 0, () => [{ set: { createHomeState: 'empty' } }, { go: '07' }]);
+  S(SU, ALL, '↪ Join an Existing Home Use a Home', 0, () => [{ set: { joinHomeState: 'empty' } }, { go: '09' }]);
+  S(SU, ALL, '↪ Join as a Temporary Guest Scan a', 0, () => [{ set: { guestScanState: 'ready' } }, { go: '10' }]);
+  S(SU, ALL, '↪ Log In', 0, () => logoutOps());
+  S(SU, ALL, '↪ Continue to My Home Albogami Res', 0, () => [...restorePrimary(['eq', 'visiting', true]), { set: { visiting: false } }, ...launch()]);
+  const JG = 'MSE / Screen / {L} / Join as Guest';
+  S(JG, ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S(JG, p => p.state === 'ready', '↪ Scan Invitation', 0, () => guestJoinOps());
+  S(JG, p => p.state !== 'ready', '↪ Scan Invitation', 0, () => [{ set: { guestScanState: 'ready' } }]);   // scan again
+  // Batch 2 · parts
+  const TB = 'MSE / Part / {L} / Tab Bar';
+  S(TB, ALL, '↪ Home', 0, () => [{ go: '13', t: 'tab' }]);
+  S(TB, ALL, '↪ Sensors', 0, () => [{ go: '14', t: 'tab' }]);
+  S(TB, ALL, '↪ Floor Plan', 0, () => [{ go: '15', t: 'tab' }]);
+  S(TB, ALL, '↪ Members', 0, () => [{ go: '22', t: 'tab' }]);
+  S(TB, ALL, '↪ Settings', 0, () => [{ go: '29', t: 'tab' }]);
+  S(TB, ALL, '↪ Alerts', 0, () => [{ go: '17', t: 'tab' }]);
+  S('MSE / Part / {L} / Bell', ALL, '↪ Notifications', 0, () => [{ go: '17' }]);
+  S('MSE / Part / {L} / Location Card', ALL, '↪ Change Location', 0, openSelect);
+  S('MSE / Part / {L} / Location Card', ALL, '↪ Select Location', 0, openSelect);
+  const RN = { bed1: 'Bedroom 1', bath: 'Bathroom', bed2: 'Bedroom 2', hall: 'Hallway', majlis: 'Guest Reception Room', lounge: 'Family Living Room', kitchen: 'Kitchen' };
+  const CN = { bed1: 'Bedroom 1', bath: 'Bathroom', bed2: 'Bedroom 2', hall: 'Hallway', majlis: 'Guest Recepti', lounge: 'Family Living', kitchen: 'Kitchen' };
+  for (const [k, n] of Object.entries(RN)) S('MSE / Part / {L} / Room List', ALL, '↪ ' + n, 0, () => [{ set: { pendingRoom: k } }]);
+  for (const [k, n] of Object.entries(CN)) S('MSE / Part / {L} / Confirm Label', p => p.pendingRoom === k, '↪ Confirm Location · ' + n, 0,
+    () => [...copy('room', 'pendingRoom', ROOMS), ...storeLocation(), { if: [[['eq', 'isFire', true], [{ go: '19' }]], [null, [{ back: 1 }]]] }]);
+  S('MSE / Part / {L} / Confirm Label', p => p.pendingRoom === 'none', '↪ Select Location', 0, () => [], 'disabled until a room is picked (approved v2.3)');
+  // Batch 2 · screens
+  const DB = 'MSE / Screen / {L} / Dashboard';
+  S(DB, ALL, '↪ Floor Plan 7 rooms · 2 exits', 0, () => [{ go: '15' }]);
+  S(DB, ALL, '↪ My Current Location', 0, openSelect);
+  S(DB, ALL, '↪ Recommended Route', 0, () => [{ if: [[['eq', 'isFire', true], fireOpen()], [null, [{ go: '20' }]]] }]);
+  S(DB, ALL, '↪ Recommended Route Route Unavaila', 0, () => [{ if: [[['eq', 'isFire', true], fireOpen()], [null, [{ go: '20' }]]] }]);
+  S(DB, ALL, '↪ Notifications', 0, () => [{ go: '17' }]);
+  S(DB, ALL, '↪ View all', 0, () => [{ go: '14' }]);
+  S(DB, ALL, '↪ See all', 0, () => [{ go: '17' }]);
+  for (const n of ['↪ ×5 Smoke 6 % Normal', '↪ ×1 Gas 120 ppm Normal', '↪ ×1 Heat 25 °C Normal', '↪ ×5 Smoke 6 % Status Unknown', '↪ ×1 Gas 120 ppm Status Unknown', '↪ ×1 Heat 24 °C Status Unknown', '↪ ×5 Smoke 11 % Normal', '↪ ×1 Gas 1,850 ppm Fire Risk', '↪ ×1 Heat 69 °C Fire Risk', '↪ ×5 Smoke 62 % Fire Risk'])
+    S(DB, ALL, n, 0, () => [{ go: '14' }]);
+  for (const n of ['↪ Guest invitation created Guest 1', '↪ Fire Alert Ended · Kitchen Home ', '↪ Fire Alert Ended Home status: No', '↪ Connection Lost Updated readings', '↪ Successfully Joined as a Guest ·'])
+    for (const set of ['Dashboard', 'Notifications']) INERT('MSE / Screen / {L} / ' + set, n, 0, 'Claude only marks it as read (no navigation)');
+  INERT('MSE / Screen / {L} / Notifications', '↪ Mashael joined the home Role: Me', 0, 'Claude only marks it as read (no navigation)');
+  S(DB, ALL, '↪ Dismiss', 0, () => [{ set: { recovered: false, homeStatus: 'recoveredDismissed' } }]);
+  S(DB, ALL, '↪ Call Civil Defense · 998', 0, () => [{ ov: '21' }]);
+  S(DB, ALL, '↪ Open Evacuation Route', 0, fireOpen);
+  for (const n of ['↪ Fire Risk · Kitchen Heat 68 °C ·', '↪ Fire Risk · Hallway SD-03 smoke ']) { S(DB, ALL, n, 0, fireOpen); S('MSE / Screen / {L} / Notifications', ALL, n, 0, fireOpen); }
+  for (const set of ['Sensor Status', 'View Floor Plan', 'Select My Location', 'Notifications'])
+    for (const n of ['↪ Fire Risk · Kitchen Open Route', '↪ Fire Risk · Hallway Open Route']) S('MSE / Screen / {L} / ' + set, ALL, n, 0, fireOpen);
+  S('MSE / Screen / {L} / Sensor Status', p => p.smoke === 'open', '↪ Smoke Detectors SD-01 – SD-05 5/', 0, () => [{ set: { smokeGroup: 'closed' } }]);
+  S('MSE / Screen / {L} / Sensor Status', p => p.smoke === 'closed', '↪ Smoke Detectors SD-01 – SD-05 5/', 0, () => [{ set: { smokeGroup: 'open' } }]);
+  S('MSE / Screen / {L} / Sensor Status', p => p.smoke === 'open', '↪ Smoke Detectors SD-01 – SD-05 0/', 0, () => [{ set: { smokeGroup: 'closed' } }]);
+  S('MSE / Screen / {L} / Sensor Status', p => p.smoke === 'closed', '↪ Smoke Detectors SD-01 – SD-05 0/', 0, () => [{ set: { smokeGroup: 'open' } }]);
+  for (const set of ['View Floor Plan', 'Select My Location', 'Notifications']) S('MSE / Screen / {L} / ' + set, ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S('MSE / Screen / {L} / Notifications', ALL, '↪ Mark all read', 0, () => [{ set: { notifList: 'allRead', unread: '0' } }]);
+  S('MSE / Screen / {L} / Notifications', ALL, '↪ Clear history', 0, () => [{ set: { notifList: 'cleared', unread: '0' } }]);
+  // Batch 3
+  S('MSE / Part / {L} / Emergency Header', ALL, '↪ Home', 0, () => [{ set: { faPending: false } }, { go: '13' }]);
+  S('MSE / Part / {L} / Route Header', ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S('MSE / Part / {L} / Emergency Route', ALL, '↪ Confirm', 0, () => [], 'Claude shows only the toast "Location confirmed" (no toast state is designed; the room is unchanged)');
+  S('MSE / Part / {L} / Emergency Route', ALL, '↪ Change Location', 0, openSelect);
+  for (const [k, n] of Object.entries(RN)) { S('MSE / Part / {L} / Emergency Route', ALL, '↪ ' + n, 0, () => setRoom(k)); S('MSE / Part / {L} / Evacuation Route Body', ALL, '↪ ' + n, 0, () => setRoom(k)); }
+  S('MSE / Screen / {L} / Fire Alert', ALL, '↪ Home', 0, () => [{ set: { faPending: false } }, { go: '13' }]);
+  S('MSE / Screen / {L} / Fire Alert', ALL, '↪ Call Civil Defense · 998', 0, () => [{ ov: '21' }]);
+  S('MSE / Screen / {L} / Fire Alert', ALL, '↪ Open Evacuation Route', 0, fireOpen);
+  S('MSE / Screen / {L} / Emergency Mode', ALL, '↪ Call Civil Defense · 998', 0, () => [{ ov: '21' }]);
+  S('MSE / Screen / {L} / Call Civil Defense', ALL, '↪ Simulate Call 998', 0, (L) => [{ change: variant('MSE / Screen / ' + L + ' / Call Civil Defense', 'state=simulated') }]);
+  S('MSE / Screen / {L} / Call Civil Defense', ALL, '↪ Cancel', 0, () => [{ close: 1 }]);
+  // Batch 4
+  const MB = { Rolan: 'rolan', Hanan: 'hanan', Haneen: 'haneen', Mashael: 'mashael' };
+  for (const [n, k] of Object.entries(MB)) S('MSE / Part / {L} / Members Body', ALL, '↪ Remove ' + n, 0, () => [{ set: { rmTarget: k } }, { ov: '23' }]);
+  S('MSE / Screen / {L} / Members & Permissions', ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S('MSE / Screen / {L} / Remove Member', ALL, '↪ Cancel', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Remove Member', p => p.state !== 'done', '↪ Remove', 0, P(p => removeOps(p.state)));
+  const DC = 'MSE / Part / {L} / Duration Chips';
+  for (const [n, d] of [['24 Hours', '24h'], ['3 Days', '3d'], ['1 Week', '1w']]) S(DC, ALL, '↪ ' + n, 0, () => [{ set: { inviteDur: d } }]);
+  for (const n of ['Custom', '2 Weeks', '2 Hours', '2 Days']) S(DC, ALL, '↪ ' + n, 0, () => [{ if: [[['eq', 'inviteDur', 'c2h'], [{ set: { customState: 'hours' } }]], [['eq', 'inviteDur', 'c2d'], [{ set: { customState: 'days' } }]], [null, [{ set: { customState: 'weeks' } }]]] }, { ov: '25' }]);
+  S('MSE / Part / {L} / Invitation List', ALL, '↪ Revoke', 0, P(p => [{ set: { revokeTarget: revokeRows(p)[0] } }, { ov: '27' }]));
+  S('MSE / Part / {L} / Invitation List', ALL, '↪ Revoke', 1, P(p => [{ set: { revokeTarget: revokeRows(p)[1] } }, { ov: '27' }]));
+  S('MSE / Screen / {L} / Guest Access', ALL, '↪ Back', 0, () => [{ back: 1 }]);
+  S('MSE / Screen / {L} / Guest Access', ALL, '↪ Generate Guest QR Code', 0, () => [...copy('newInvite', 'inviteDur', DURS), { set: { newStatus: 'active' } },
+    { if: ['sample', 'new'].flatMap(h => DURS.map(d => [['and', ['eq', 'inviteHome', h], ['eq', 'inviteDur', d]], [{ set: { qrInvite: (h === 'sample' ? 's' : 'n') + d } }]])) },
+    { set: { inviteDur: '24h' } }, { ov: '26' }]);
+  for (const [n, s] of [['Hours', 'hours'], ['Days', 'days'], ['Weeks', 'weeks']]) S('MSE / Screen / {L} / Custom Duration', ALL, '↪ ' + n, 0, () => [{ set: { customState: s } }]);
+  S('MSE / Screen / {L} / Custom Duration', ALL, '↪ Cancel', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Custom Duration', p => p.state !== 'error', '↪ Confirm', 0, P(p => [{ set: { inviteDur: { hours: 'c2h', days: 'c2d', weeks: 'c2w' }[p.state] } }, { close: 1 }]));
+  INERT('MSE / Screen / {L} / Custom Duration', 'Input · cu_n', 0, 'the number is the approved simulated value 2 (no text input in Present)');
+  S('MSE / Screen / {L} / Guest QR Invitation', ALL, '↪ Close', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Guest QR Invitation', ALL, '↪ Done', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Revoke Invitation', ALL, '↪ Cancel', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Revoke Invitation', p => p.state === 'guest3', '↪ Revoke', 0, () => [{ set: { newStatus: 'revoked', revokeTarget: 'done' } }]);
+  S('MSE / Screen / {L} / Revoke Invitation', p => p.state === 'guest1', '↪ Revoke', 0, () => [{ if: [[['eq', 'inviteHome', 'new'], [{ set: { newStatus: 'revoked' } }]], [null, [{ set: { guest1Status: 'revoked' } }]]] }, { set: { revokeTarget: 'done' } }]);
+  S('MSE / Screen / {L} / Guest Access Ended', ALL, '↪ Scan a New Invitation', 0, () => [{ set: { guestScanState: 'ready' } }, { go: '10' }]);
+  S('MSE / Screen / {L} / Guest Access Ended', ALL, '↪ Set Up Your Home', 0, () => [{ set: { setupState: 'new', guestExpired: false } }, { go: '06' }]);
+  S('MSE / Screen / {L} / Guest Access Ended', ALL, '↪ Log Out', 0, () => [{ ov: '31' }]);
+  // Batch 5
+  const ST = 'MSE / Screen / {L} / Settings';
+  S(ST, ALL, '↪ Language English', 0, () => [{ ov: '30' }]);
+  S(ST, p => p.role === 'owner', '↪ Manage Guest Access', 0, () => [...inviteHomeOps(), { go: '24' }]);
+  S(ST, ALL, '↪ Log Out', 0, () => [{ ov: '31' }]);
+  S(ST, p => p.role === 'guest', '↪ End Guest Visit', 0, () => endVisit('ended'));
+  S('MSE / Screen / {L} / Language', ALL, '↪ English LTR', 0, L => L === 'EN' ? [{ close: 1 }] : [{ set: { lang: 'en' } }, { go: '29', L: 'EN' }]);
+  S('MSE / Screen / {L} / Language', ALL, '↪ العربية RTL', 0, L => L === 'AR' ? [{ close: 1 }] : [{ set: { lang: 'ar' } }, { go: '29', L: 'AR' }]);
+  S('MSE / Screen / {L} / Language', ALL, '↪ Cancel', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Log Out', ALL, '↪ Cancel', 0, () => [{ close: 1 }]);
+  S('MSE / Screen / {L} / Log Out', ALL, '↪ Log Out', 0, () => logoutOps());
+  return r;
+}
+// rows with a Revoke button, newest first (Batch 4 decision 11–12): the new invitation, then Guest 1
+function revokeRows(p) {
+  const rows = [];
+  if (p.new !== 'none' && p.newStatus === 'active') rows.push(p.home === 'sample' ? 'guest3' : 'guest1');
+  if (p.home === 'sample' && p.guest1 === 'active') rows.push('guest1');
+  return rows;
+}
+function removeOps(who) {
+  const i = MEMBERS.indexOf(who); if (i < 0) throw new Error('unknown member ' + who);
+  const blocks = [];
+  for (let k = 0; k < 16; k++) { const bits = k.toString(2).padStart(4, '0'); if (bits[i] !== '1') continue; blocks.push([['eq', 'memberSet', bits], [{ set: { memberSet: bits.slice(0, i) + '0' + bits.slice(i + 1) } }]]); }
+  return [{ if: blocks }, { set: { ['home_' + who]: 'none', ['role_' + who]: 'none', ['loc_' + who]: 'none', rmTarget: 'done' } }];
+}
+function variant(setName, vname) { const s = setByName(setName); const v = s.children.find(c => c.name === vname); if (!v) throw new Error('Variant ' + setName + ' · ' + vname + ' missing'); return v; }
+// plain Batch 1 frames
+function FRAME_RULES() {
+  const r = [];
+  const F = (num, name, rank, ops, why) => r.push({ num, name, rank, ops, why });
+  F('00', '↪ My Safe Exit', 0, () => launch([[['eq', 'loggedIn', false], [{ go: '01' }]]]));
+  F('00', 'Fire Notification', 0, () => launch([[['eq', 'loggedIn', false], [{ set: { loginState: 'empty' } }, { go: '04' }]]]));
+  F('01', '↪ Continue', 0, () => launch([[['eq', 'loggedIn', false], [{ go: '02' }]]]));
+  F('02', '↪ Language', 0, toggleLang('02'));
+  F('02', '↪ Get Started', 0, () => [{ set: { signupState: 'empty' } }, { go: '03' }]);
+  F('02', '↪ Log In', 0, () => [{ set: { loginState: 'empty' } }, { go: '04' }]);
+  F('08', '↪ Go to Home Dashboard', 0, () => [{ go: '13' }]);
+  F('11', '↪ Back', 0, () => [{ back: 1 }]);
+  F('11', '↪ Scan Invitation', 0, () => [], 'already joined: the scanner is shown completed');
+  F('11', '↪ Continue', 0, () => [{ if: [[['eq', 'isFire', true], [{ go: '19' }]], [null, [{ go: '13' }]]] }]);   // emergency first
+  return r;
+}
+
+// ───────────────────────── target resolution ─────────────────────────
+// returns [{node, reactions, label}] for one language, or throws listing what could not be found
+function plan(L) {
+  const out = [], missing = [];
+  for (const rule of RULES()) {
+    const setName = rule.set.replace('{L}', L); let set;
+    try { set = setByName(setName); } catch (e) { missing.push(e.message); continue; }
+    const enSet = rule.set.replace('{L}', 'EN');
+    let matched = 0;
+    for (const v of set.children) {
+      const p = parseVariant(v.name); if (!rule.filt(p)) continue;
+      let name = rule.name, rank = rule.rank;
+      const exists = (DATA.hot[enSet + '|' + v.name] || []).some(h => h[0] === rule.name && h[1] === rule.rank);
+      if (!exists) continue;   // this variant has no such button
+      if (L === 'AR') { const m = arName(enSet + '|' + v.name, name, rank); if (!m) { missing.push('AR name for ' + enSet + ' · ' + v.name + ' · ' + name); continue; } [name, rank] = m; }
+      // Bell and Confirm Label: the whole part is the button, so the variant itself carries the interaction
+      const node = DATA.root[enSet + '|' + v.name] === rule.name && rule.rank === 0 ? v : hotspot(v, name, rank);
+      if (!node) { missing.push(setName + ' · ' + v.name + ' · ' + name + '#' + rank); continue; }
+      out.push({ node, why: rule.why, label: setName + ' · ' + v.name + ' · ' + rule.name + (rule.rank ? '#' + rule.rank : ''), build: () => { const ops = rule.ops(L, p); return ops.length ? [onClick(ops, L)] : []; } });
+      matched++;
+    }
+    if (!matched && rule.filt !== ALL) { /* filtered rules may legitimately match nothing in some sets */ }
+  }
+  for (const rule of FRAME_RULES()) {
+    let f; try { f = frame(L, rule.num); } catch (e) { missing.push(e.message); continue; }
+    let name = rule.name, rank = rule.rank;
+    if (L === 'AR' && name.startsWith('↪ ')) { let m = null; try { m = arName('frame|' + frame('EN', rule.num).name.slice(5), name, rank); } catch (e) {} if (!m) { missing.push('AR name for ' + f.name + ' · ' + name); continue; } [name, rank] = m; }
+    let node = hotspot(f, name, rank);
+    if (!node && rule.name === 'Fire Notification') node = f.findOne(k => k.name.startsWith('↪ My Safe Exit now') || k.name.startsWith('↪ My Safe Exit الآن'));
+    if (!node) { missing.push(f.name + ' · ' + name); continue; }
+    out.push({ node, why: rule.why, label: f.name + ' · ' + rule.name, build: () => { const ops = rule.ops(L); return ops.length ? [onClick(ops, L)] : []; } });
+  }
+  // frame-level reactions: presentation keys, splash auto-advance
+  for (const [num, cat] of Object.entries(KEYCAT)) {
+    let f; try { f = frame(L, num); } catch (e) { missing.push(e.message); continue; }
+    out.push({ node: f, label: f.name + ' · keys F H N X E D' + (num === '01' ? ' · after 1.8 s' : ''), build: () => {
+      const R = keyReactions(cat, L, num);
+      if (num === '01') R.unshift(afterDelay(1.8, launch([[['eq', 'loggedIn', false], [{ go: '02' }]]]), L));
+      return R; } });
+  }
+  // toast and loop states (component level, so every instance animates)
+  const auto = (setName, vname, rx, label) => { try { const v = variant(setName, vname); out.push({ node: v, label: setName + ' · ' + vname + ' · ' + label, build: rx }); } catch (e) { missing.push(e.message); } };
+  for (const s of ['Call Civil Defense', 'Remove Member', 'Revoke Invitation']) {
+    const setName = 'MSE / Screen / ' + L + ' / ' + s, vn = s === 'Call Civil Defense' ? 'state=simulated' : 'state=done';
+    auto(setName, vn, () => [afterDelay(2.5, [{ close: 1 }], L), onClick([{ close: 1 }], L)], 'toast ≈2.5 s then close');
+  }
+  const loop = (setName, a, b, delay, t, label) => {
+    auto(setName, a, () => [afterDelay(delay, [{ change: variant(setName, b), t }], L)], label);
+    auto(setName, b, () => [afterDelay(delay, [{ change: variant(setName, a), t }], L)], label);
+  };
+  loop('MSE / Part / ' + L + ' / Alert Dot', 'phase=1', 'phase=2', 0.6, 'blink', 'blink loop 0.6 s');
+  loop('MSE / Part / ' + L + ' / Alert Icon', 'phase=1', 'phase=2', 0.9, 'pulse', 'pulse loop 0.9 s');
+  if (L === 'EN') { loop('MSE / Plan / Hazard Pulse', 'phase=1', 'phase=2', 0.001, 'hazard', 'hazard pulse loop 1 s');
+    if (SETS[SCAN_SET]) loop(SCAN_SET, 'pos=top', 'pos=bottom', 0.001, 'scan', 'QR scan line 1 s each way'); }
+  return { out, missing };
+}
+
+// ───────────────────────── reactions: ownership and idempotent apply ─────────────────────────
+function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+const sig = rx => hashStr(JSON.stringify(rx));
+function ownedSplit(node) {   // → { foreign, ok } ; ok=false if Batch 6 reactions were edited by hand since the last run
+  const cur = (node.reactions || []).slice(); const tag = node.getSharedPluginData('mse', OWN);
+  if (!tag) return { foreign: cur, ok: true };
+  let t; try { t = JSON.parse(tag); } catch (e) { return { foreign: cur, ok: false }; }
+  if (t.n > cur.length) return { foreign: cur, ok: false };
+  const mine = cur.slice(cur.length - t.n);
+  if (sig(mine) !== t.h) return { foreign: cur, ok: false };
+  return { foreign: cur.slice(0, cur.length - t.n), ok: true };
+}
+function validateReactions(rx, node, byId) {
+  const p = [];
+  const top = n => { let x = n; while (x.parent && x.parent.type !== 'SECTION' && x.parent.type !== 'PAGE') x = x.parent; return x; };
+  const comp = n => { let x = n; while (x && x.type !== 'COMPONENT') x = x.parent; return x; };
+  const src = top(node);
+  const walk = (acts, where) => acts.forEach((a, i) => {
+    const at = where + '.' + i;
+    if (a.type === 'NODE') {
+      const d = byId(a.destinationId);
+      if (!d) p.push(at + ': destination ' + a.destinationId + ' not found');
+      else if (a.navigation === 'CHANGE_TO') { const c = comp(node); if (d.type !== 'COMPONENT' || !c || d.parent !== c.parent) p.push(at + ': CHANGE_TO must target a variant of the same set'); }
+      else { if (d.type !== 'FRAME' || !d.parent || d.parent.type !== 'SECTION') p.push(at + ': destination is not a top-level frame'); if (d.id === src.id && a.navigation !== 'OVERLAY') p.push(at + ': self-navigation'); }
+    } else if (a.type === 'SET_VARIABLE') { if (!Object.values(VARS).some(v => v.id === a.variableId)) p.push(at + ': unknown variable'); }
+    else if (a.type === 'CONDITIONAL') a.conditionalBlocks.forEach((b, j) => walk(b.actions, at + '.b' + j));
+    else if (!['BACK', 'CLOSE'].includes(a.type)) p.push(at + ': unexpected action ' + a.type);
+  });
+  // at most one step of a reaction may navigate, and it must be the last one (so the result does not depend on whether
+  // Figma keeps running the remaining actions after a navigation)
+  const navs = a => a.type === 'NODE' || a.type === 'BACK' || a.type === 'CLOSE' || (a.type === 'CONDITIONAL' && a.conditionalBlocks.some(b => b.actions.some(navs)));
+  rx.forEach((r, i) => { const idx = r.actions.map((a, j) => navs(a) ? j : -1).filter(j => j >= 0); if (idx.length > 1 || (idx.length && idx[0] !== r.actions.length - 1)) p.push('r' + i + ': navigation is not the single last step');
+    r.actions.forEach(a => { if (a.type === 'CONDITIONAL') a.conditionalBlocks.forEach((b, j) => { const k = b.actions.map((x, m) => navs(x) ? m : -1).filter(m => m >= 0); if (k.length > 1 || (k.length && k[0] !== b.actions.length - 1)) p.push('r' + i + '.b' + j + ': navigation is not the last step of its block'); }); }); });
+  rx.forEach((r, i) => { if (r.trigger.type === 'AFTER_TIMEOUT' && !(r.trigger.timeout > 0 && r.trigger.timeout <= 10)) p.push('after delay ' + r.trigger.timeout + ' s'); walk(r.actions, 'r' + i); });
+  const keys = rx.filter(r => r.trigger.type === 'ON_KEY_DOWN').map(r => r.trigger.keyCodes.join());
+  if (new Set(keys).size !== keys.length) p.push('duplicate key trigger');
+  return p;
+}
+
+// ───────────────────────── variables ─────────────────────────
+async function stepVariables() {
+  const vars = await stateVars(); const mode = COL.modes[0].modeId; let made = 0;
+  const miss = OLD_VARS.filter(n => !vars[n]); if (miss.length) throw new Error('Existing variables missing: ' + miss.join(', '));
+  for (const [n, [t, d]] of Object.entries(NEW_VARS)) {
+    if (vars[n]) { if (vars[n].resolvedType !== t) throw new Error('Variable ' + n + ' exists with type ' + vars[n].resolvedType + ' (expected ' + t + ')'); continue; }
+    const v = figma.variables.createVariable(n, COL, t); v.setValueForMode(mode, d); vars[n] = v; made++;
+  }
+  log('Variables: ' + made + ' created, ' + (Object.keys(NEW_VARS).length - made) + ' already present · the 48 existing variables unchanged.');
+}
+
+// ───────────────────────── launcher helper frames ─────────────────────────
+const L_BASE = () => Object.assign({ scenario: 'normal', isFire: false, notFire: true, offline: false, online: true, recovered: false, homeStatus: 'normal', notifList: 'default', smokeGroup: 'open',
+  loggedIn: true, account: 'reena', role: 'owner', home: MAIN, primaryHome: MAIN, primaryRole: 'owner', visiting: false, guestExpired: false, guestEndReason: 'revoked',
+  room: 'bed2', pendingRoom: 'bed2', viewRoom: 'bed2', unread: '1', signupState: 'empty', loginState: 'empty', resetState: 'empty', setupState: 'new', createHomeState: 'empty', joinHomeState: 'empty', guestScanState: 'ready',
+  memberSet: '1111', rmTarget: 'rolan', inviteDur: '24h', customState: 'weeks', newInvite: 'none', inviteHome: 'sample', guest1Status: 'active', newStatus: 'active', qrInvite: 'guest1', revokeTarget: 'guest1',
+  scn_main: 'normal', scn_host: 'normal', scn_demo: 'normal', off_main: false, off_host: false, off_demo: false, faPending: false },
+  ...ACCTS.map(a => ({ ['loc_' + a]: a === 'reena' ? 'bed2' : 'none' })), ...Object.entries(NEW_VARS).filter(([k]) => /^(home|role)_/.test(k)).map(([k, [, d]]) => ({ [k]: d })));
+const FIRE = s => ({ scenario: s, isFire: true, notFire: false, homeStatus: s, scn_main: s, unread: '2' });
+const FLOWS = [
+  { code: 'f01en', name: 'Flow 01 · Main demo · first-time user (EN)', ar: 'العرض الرئيسي · مستخدم جديد', langs: ['EN'], start: '00', sub: 'New device: App Icon → Splash → Welcome → Create Account → Set Up Your Home → Create Home → Home Ready → Dashboard.', v: { loggedIn: false, account: 'none', role: 'none', home: 'none', primaryHome: 'none', primaryRole: 'none', room: 'none', pendingRoom: 'none', unread: '0' } },
+  { code: 'f01ar', name: 'Flow 01 · العرض الرئيسي (AR)', ar: 'العرض الرئيسي · مستخدم جديد', langs: ['AR'], start: '00', sub: 'New device (Arabic): App Icon → Splash → Welcome → Create Account → … → Dashboard.', v: { loggedIn: false, account: 'none', role: 'none', home: 'none', primaryHome: 'none', primaryRole: 'none', room: 'none', pendingRoom: 'none', unread: '0' } },
+  { code: 'f02', name: 'Flow 02 · Returning user · app closed', ar: 'مستخدم حالي · التطبيق مغلق', langs: ['EN', 'AR'], start: '00', sub: 'Reena (Home Owner) is signed in; the app is closed. App Icon → Dashboard.', v: {} },
+  { code: 'f03', name: 'Flow 03 · Emergency-First · fire active, app closed', ar: 'الطوارئ أولًا · حريق نشط والتطبيق مغلق', langs: ['EN', 'AR'], start: '00', sub: 'Kitchen fire in Albogami Residence, location Bedroom 2. Fire notification or App Icon → Emergency Mode.', v: FIRE('fire') },
+  { code: 'f03b', name: 'Flow 03b · Emergency-First · location unknown', ar: 'الطوارئ أولًا · الموقع غير معروف', langs: ['EN', 'AR'], start: '00', sub: 'Kitchen fire, no saved location: Emergency Mode asks for the room first.', v: Object.assign(FIRE('fire'), { room: 'none', pendingRoom: 'none', viewRoom: 'none', loc_reena: 'none' }) },
+  { code: 'f04', name: 'Flow 04 · No Route Available · hallway fire', ar: 'لا يوجد مسار · حريق في الممر', langs: ['EN', 'AR'], start: '19', sub: 'Hallway fire, location Bedroom 1: no safe route can be recommended.', v: Object.assign(FIRE('fireHall'), { room: 'bed1', pendingRoom: 'bed1', viewRoom: 'bed1', loc_reena: 'bed1' }) },
+  { code: 'f05', name: 'Flow 05 · Log In · existing account', ar: 'تسجيل الدخول · حساب موجود', langs: ['EN', 'AR'], start: '04', sub: 'Known device, signed out: Log In (prepared fields) → Dashboard (Emergency Mode first if a fire is active).', v: { loggedIn: false } },
+  { code: 'f06', name: 'Flow 06 · Join Existing Home · new member', ar: 'الانضمام إلى منزل · عضو جديد', langs: ['EN', 'AR'], start: '06', sub: 'A new signed-in account without a home joins ALBOGAMI-01 as a Member.', v: { account: 'demo', role: 'none', home: 'none', primaryHome: 'none', primaryRole: 'none', room: 'none', pendingRoom: 'none', unread: '0' } },
+  { code: 'f07', name: 'Flow 07 · Join as Guest · QR invitation', ar: 'الانضمام كضيف · دعوة QR', langs: ['EN', 'AR'], start: '06', sub: 'Guest 1 (no own home): Join as Guest → scan → Guest Joined → Dashboard … press E → Guest Access Ended.', v: { account: 'guest1', role: 'none', home: 'none', primaryHome: 'none', primaryRole: 'none', room: 'none', pendingRoom: 'none', unread: '0' } },
+];
+function flowValues(f, L) {
+  const v = Object.assign(L_BASE(), f.v, { lang: L === 'AR' ? 'ar' : 'en', flowId: f.code + (f.langs.length > 1 ? '-' + L.toLowerCase() : '') });
+  for (const k of Object.keys(v)) if (!VARS[k]) throw new Error('launcher ' + f.code + ': unknown variable ' + k);
+  const missing = Object.keys(VARS).filter(k => !(k in v)); if (missing.length) throw new Error('launcher ' + f.code + ' does not set: ' + missing.join(', '));
+  return v;
+}
+async function textStyle(name) { const st = (await figma.getLocalTextStylesAsync()).find(s => s.name === name); if (!st) throw new Error('Text style ' + name + ' missing'); await figma.loadFontAsync(st.fontName); return st; }
+async function addText(parent, chars, styleName, color, w) {
+  const t = figma.createText(); const st = await textStyle(styleName); await t.setTextStyleIdAsync(st.id);
+  t.characters = chars; t.fills = [{ type: 'SOLID', color }]; parent.appendChild(t); if (w) { t.textAutoResize = 'HEIGHT'; t.resize(w, t.height); } return t;
+}
+async function stepLaunchers(page) {
+  let sec = section(page, LAUNCH_SEC[0]);
+  if (!sec) { sec = figma.createSection(); sec.name = LAUNCH_SEC[0]; page.appendChild(sec); sec.x = LAUNCH_SEC[1]; sec.y = LAUNCH_SEC[2]; sec.resizeWithoutConstraints(LAUNCH_SEC[3], LAUNCH_SEC[4]); sec.setSharedPluginData('mse', TAG, 'section'); }
+  let built = 0, kept = 0;
+  for (const [i, f] of FLOWS.entries()) {
+    const same = sec.children.filter(c => c.getSharedPluginData('mse', TAG) === 'launcher|' + f.code);
+    if (same.length > 1) { log('WARNING launcher ' + f.code + ': ' + same.length + ' copies — not changed, please report.'); continue; }
+    if (same[0] && same[0].findAll(k => k.name.startsWith('↪ Start')).length === f.langs.length) { kept++; continue; }
+    let fr = null;
+    try {
+      for (const old of same) old.remove();
+      fr = figma.createFrame(); sec.appendChild(fr); fr.name = f.name; fr.resize(390, 844); fr.x = 40 + i * 430; fr.y = 80; fr.clipsContent = true;
+      fr.fills = [{ type: 'SOLID', color: { r: 0.984, g: 0.988, b: 0.984 } }];
+      fr.layoutMode = 'VERTICAL'; fr.primaryAxisSizingMode = 'FIXED'; fr.counterAxisSizingMode = 'FIXED'; fr.paddingLeft = fr.paddingRight = 28; fr.paddingTop = 96; fr.itemSpacing = 14;
+      await addText(fr, 'My Safe Exit · Presentation', 'MSE / EN / 12 ExtraBold', { r: 0.043, g: 0.353, b: 0.118 });
+      await addText(fr, f.name, 'MSE / EN / 22 ExtraBold', { r: 0.063, g: 0.125, b: 0.094 }, 334);
+      await addText(fr, f.ar, 'MSE / AR / 16 ExtraBold', { r: 0.063, g: 0.125, b: 0.094 }, 334).then(t => { t.textAlignHorizontal = 'RIGHT'; });
+      await addText(fr, f.sub, 'MSE / EN / 14 Regular', { r: 0.357, g: 0.416, b: 0.384 }, 334);
+      await addText(fr, 'Starts at ' + f.start + ' · every variable is set by this launcher (no state carried over from an earlier demo). Academic simulation only — no real calls or emergency services.', 'MSE / EN / 12 Regular', { r: 0.357, g: 0.416, b: 0.384 }, 334);
+      for (const L of f.langs) {
+        const b = figma.createFrame(); fr.appendChild(b); b.name = '↪ Start · ' + L; b.layoutMode = 'HORIZONTAL'; b.primaryAxisAlignItems = 'CENTER'; b.counterAxisAlignItems = 'CENTER';
+        b.resize(334, 56); b.primaryAxisSizingMode = 'FIXED'; b.counterAxisSizingMode = 'FIXED'; b.cornerRadius = 16; b.fills = [{ type: 'SOLID', color: { r: 0.043, g: 0.353, b: 0.118 } }];
+        await addText(b, L === 'EN' ? 'Start in English' : 'ابدأ بالعربية', L === 'EN' ? 'MSE / EN / 15 Bold' : 'MSE / AR / 15 Bold', { r: 1, g: 1, b: 1 });
+      }
+      fr.setSharedPluginData('mse', TAG, 'launcher|' + f.code); built++; fr = null;
+    } catch (e) { if (fr && !fr.removed) try { fr.remove(); } catch (_) {} log('ERROR launcher ' + f.code + ': ' + errText(e) + ' (partial frame removed; will be rebuilt on the next run)'); }
+  }
+  log('Flow launchers: ' + built + ' built, ' + kept + ' already present (section "' + LAUNCH_SEC[0] + '", not part of the 62 main frames).');
+  return sec;
+}
+function launcherPlan(sec) {
+  const out = [], missing = [];
+  for (const f of FLOWS) {
+    const fr = sec.children.find(c => c.getSharedPluginData('mse', TAG) === 'launcher|' + f.code);
+    if (!fr) { missing.push('launcher ' + f.code); continue; }
+    for (const L of f.langs) {
+      const b = fr.findOne(k => k.name === '↪ Start · ' + L); if (!b) { missing.push('launcher ' + f.code + ' button ' + L); continue; }
+      out.push({ node: b, label: f.name + ' · Start ' + L, build: () => [onClick([{ set: flowValues(f, L) }, { go: f.start, L }], L)] });
+    }
+  }
+  return { out, missing };
+}
+async function stepFlows(sec) {
+  const keep = (figma.currentPage.flowStartingPoints || []).filter(s => !FLOWS.some(f => f.name === s.name));
+  const mine = FLOWS.map(f => ({ f, fr: sec.children.find(c => c.getSharedPluginData('mse', TAG) === 'launcher|' + f.code) })).filter(x => x.fr).map(x => ({ nodeId: x.fr.id, name: x.f.name }));
+  figma.currentPage.flowStartingPoints = keep.concat(mine);
+  log('Flow starting points: ' + mine.length + ' / ' + FLOWS.length + ' (other flows kept: ' + keep.length + ').');
+}
+
+// ───────────────────────── QR scan line (Join as Guest · ready) ─────────────────────────
+async function stepScanLine(page) {
+  const host = section(page, SCAN_SEC); if (!host) throw new Error('Section ' + SCAN_SEC + ' missing');
+  let set = (SETS[SCAN_SET] || [])[0];
+  const lineOf = v => v.findAll(n => n.type === 'FRAME' && n.width > 180 && n.width < 190 && n.height <= 3 && n.parent && Math.round(n.parent.width) === 220 && Math.round(n.parent.height) === 220);
+  const readyEN = variant('MSE / Screen / EN / Join as Guest', 'state=ready');
+  if (!set) {
+    const src = lineOf(readyEN); if (src.length !== 1) throw new Error('static scan line in EN ready found ' + src.length + ' times');
+    const made = [];
+    try {
+      for (const [pos, y] of [['top', 0], ['bottom', 174]]) {
+        const c = figma.createComponent(); host.appendChild(c); c.name = 'pos=' + pos; c.resize(184, 176); c.fills = []; c.clipsContent = false;
+        const line = src[0].clone(); c.appendChild(line); line.visible = true; line.x = 0; line.y = y; line.name = 'Scan line';
+        c.setSharedPluginData('mse', TAG, 'scan|' + pos); made.push(c);
+      }
+      set = figma.combineAsVariants(made, host); set.name = SCAN_SET; set.setSharedPluginData('mse', TAG, 'set|' + SCAN_SET);
+      set.x = 40; set.y = Math.max(...host.children.filter(c => c !== set).map(c => c.y + c.height)) + 80;
+      made[0].x = 40; made[0].y = 40; made[1].x = 264; made[1].y = 40; set.resizeWithoutConstraints(488, 256);
+      host.resizeWithoutConstraints(host.width, Math.max(host.height, set.y + set.height + 40));
+      SETS[SCAN_SET] = [set];
+      log('QR scan line part created (' + set.id + '): pos=top / pos=bottom, a copy of the existing line.');
+    } catch (e) { for (const c of made) if (!c.removed) try { c.remove(); } catch (_) {} throw e; }
+  }
+  for (const L of ['EN', 'AR']) {
+    const v = variant('MSE / Screen / ' + L + ' / Join as Guest', 'state=ready');
+    const box220 = v.findAll(n => n.type === 'FRAME' && Math.round(n.width) === 220 && Math.round(n.height) === 220);
+    if (box220.length !== 1) throw new Error(L + ' scanner frame found ' + box220.length + ' times');
+    const have = box220[0].children.filter(c => c.getSharedPluginData('mse', TAG) === 'scanline');
+    if (have.length === 1) continue; for (const h of have.slice(1)) h.remove();
+    const inst = set.defaultVariant.createInstance(); box220[0].appendChild(inst); inst.name = 'Scan line (animated)'; inst.x = 18; inst.y = 22;
+    inst.setSharedPluginData('mse', TAG, 'scanline');
+    for (const s of box220[0].children) if (s !== inst && s.type === 'FRAME' && s.width > 180 && s.width < 190 && s.height <= 3 && s.visible) {
+      s.setSharedPluginData('mse', TAG, 'static-scan-line-hidden'); s.visible = false; }
+    log(L + ' · Join as Guest · ready: animated scan line added inside the 220×220 scanner (static line hidden, kept).');
+  }
+}
+function scanOverlap() {   // the scan line must not cover any control
+  const res = [];
+  for (const L of ['EN', 'AR']) {
+    const v = variant('MSE / Screen / ' + L + ' / Join as Guest', 'state=ready');
+    const inst = v.findOne(n => n.getSharedPluginData && n.getSharedPluginData('mse', TAG) === 'scanline'); if (!inst) { res.push(L + ': not added'); continue; }
+    const a = box(inst); const hits = v.findAll(n => /^(↪ |Input · )/.test(n.name)).filter(n => { const b = box(n); return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; });
+    res.push(L + ': ' + (hits.length ? 'OVERLAPS ' + hits.map(h => h.name).join(', ') : 'no overlap with any control'));
+  }
+  return res;
+}
+
+// ───────────────────────── wiring step ─────────────────────────
+async function probe(sec) {   // checks once that this Figma version accepts every reaction form used, before any real node is touched
+  const fr = sec.children.find(c => /^launcher\|/.test(c.getSharedPluginData('mse', TAG))); if (!fr) throw new Error('no launcher frame for the reaction check yet');
+  const before = (fr.reactions || []).slice();
+  const test = (rx) => fr.setReactionsAsync(rx).then(() => true, e => e);
+  const baseOk = await test([onKey('N', [{ if: [[['and', ['eq', 'isFire', true], ['eq', 'home', MAIN]], [{ set: { recovered: true } }]], [null, [{ set: { recovered: false } }]]] }, { go: '13', L: 'EN' }], 'EN'), afterDelay(0.001, [{ back: 1 }], 'EN')]);
+  if (baseOk !== true) { await fr.setReactionsAsync(before); throw new Error('this Figma version rejected a basic Batch 6 reaction (' + (baseOk && baseOk.message) + '). Nothing else was changed.'); }
+  ALIAS = true; const a = await test([onClick([{ alias: { pendingRoom: 'room' } }], 'EN')]);
+  if (a !== true) { ALIAS = false; log('Note: "set variable to another variable" is not accepted here; using one condition per value instead (same behaviour).'); }
+  await fr.setReactionsAsync(before);
+  log('Reaction check: conditionals, keys, after delay' + (ALIAS ? ', variable-to-variable' : '') + ' accepted.');
+}
+async function stepWire(entries, byId, dry) {
+  const seen = new Map(); let done = 0, kept = 0, skipped = 0, failed = 0, total = 0;
+  for (const e of entries) { if (seen.has(e.node.id)) { log('ERROR duplicate target ' + e.label + ' = ' + seen.get(e.node.id)); failed++; continue; } seen.set(e.node.id, e.label); }
+  for (const e of entries) {
+    if (seen.get(e.node.id) !== e.label) continue;
+    let rx; try { rx = e.build(); } catch (err) { log('ERROR building ' + e.label + ': ' + errText(err)); failed++; continue; }
+    total += rx.length;
+    const probs = validateReactions(rx, e.node, byId);
+    if (probs.length) { log('ERROR ' + e.label + ': ' + probs.slice(0, 4).join(' · ')); failed++; continue; }
+    if (dry) continue;
+    const { foreign, ok } = ownedSplit(e.node);
+    if (!ok) { log('WARNING ' + e.label + ': its Batch 6 interactions were edited by hand — left unchanged, please report.'); skipped++; continue; }
+    const tag = e.node.getSharedPluginData('mse', OWN);
+    if (tag) { const t = JSON.parse(tag); if (t.src === sig(rx)) { kept++; continue; } }
+    try {
+      const keep = foreign.map(r => ({ trigger: r.trigger, actions: r.actions || (r.action ? [r.action] : []) }));   // other interactions are written back unchanged
+      await e.node.setReactionsAsync(keep.concat(rx));
+      const now = (e.node.reactions || []).slice(-rx.length);
+      e.node.setSharedPluginData('mse', OWN, JSON.stringify({ n: rx.length, h: sig(now), src: sig(rx), v: 'v6.0' }));
+      done++;
+    } catch (err) { log('ERROR on ' + e.label + ': ' + errText(err) + ' (left as it was; will be retried on the next run)'); failed++; }
+  }
+  return { done, kept, skipped, failed, total, targets: seen.size };
+}
+
+// ───────────────────────── check / build ─────────────────────────
+function countSets(sec) { const sets = sec ? sec.children.filter(c => c.type === 'COMPONENT_SET') : []; return { sets: sets.length, vars: sets.reduce((a, s) => a + s.children.length, 0), list: sets }; }
+async function previous(page) {
+  const fr = SCREEN_SECTIONS.map(n => section(page, n)).map(s => s ? s.children.filter(c => c.type === 'FRAME').length : 0);
+  const sc = (n) => countSets(section(page, n));
+  const b1 = sc('Components · Screen States · Batch 1'), b2p = sc('Components · Parts · Batch 2'), b2s = sc('Components · Screen States · Batch 2'), b3p = sc('Components · Parts · Batch 3'), b3s = sc('Components · Screen States · Batch 3'),
+    b4p = sc('Components · Parts · Batch 4'), b4s = sc('Components · Screen States · Batch 4'), b5p = sc('Components · Parts · Batch 5'), b5s = sc('Components · Screen States · Batch 5');
+  const b3own = b3p.list.filter(s => s.name !== SCAN_SET).reduce((a, s) => a + s.children.length, 0);
+  log('Main frames: ' + fr.reduce((a, b) => a + b, 0) + ' / 62 (Batch 1 ' + fr[0] + '/24 · 2 ' + fr[1] + '/10 · 3 ' + fr[2] + '/8 · 4 ' + fr[3] + '/14 · 5 ' + fr[4] + '/6)');
+  log('Components unchanged: B1 states ' + b1.vars + '/56 · B2 parts ' + b2p.vars + '/140 · B2 states ' + b2s.vars + '/132 · B3 parts ' + b3own + '/66 · B3 states ' + b3s.vars + '/14 · B4 parts ' + b4p.vars + '/122 · B4 states ' + b4s.vars + '/58 · B5 parts ' + b5p.vars + '/2 · B5 states ' + b5s.vars + '/10');
+  return fr.join() === '24,10,8,14,6' && b1.vars === 56 && b2p.vars === 140 && b2s.vars === 132 && b3own === 66 && b3s.vars === 14 && b4p.vars === 122 && b4s.vars === 58 && b5p.vars === 2 && b5s.vars === 10;
+}
+async function collect(page) {
+  indexPage(page);
+  const lsec = section(page, LAUNCH_SEC[0]);
+  const all = [], missing = [];
+  for (const L of ['EN', 'AR']) { const p = plan(L); all.push(...p.out); missing.push(...p.missing); }
+  if (lsec) { const lp = launcherPlan(lsec); all.push(...lp.out); missing.push(...lp.missing); }
+  return { all, missing, lsec };
+}
+function makeById(page) { const m = new Map(); const walk = n => { m.set(n.id, n); for (const c of (n.children || [])) walk(c); }; walk(page); return id => m.get(id) || null; }
+async function report(page, entries) {
+  let tagged = 0, foreign = 0, scroll = 0, fixed = 0;
+  for (const e of entries) { const t = e.node.getSharedPluginData('mse', OWN); if (t) tagged++; const { foreign: f } = ownedSplit(e.node); if (f.length) foreign++; }
+  for (const n of SCREEN_SECTIONS) { const s = section(page, n); if (!s) continue; for (const f of s.children) { if (f.overflowDirection === 'VERTICAL') scroll++; if (f.numberOfFixedChildren) fixed++; } }
+  let inner = 0; for (const s of page.children) if (/^Components · (Screen States|Parts)/.test(s.name)) inner += s.findAll(n => n.overflowDirection && n.overflowDirection !== 'NONE').length;
+  log('Interaction targets with Batch 6 interactions: ' + tagged + ' / ' + entries.length + ' · targets that also keep other (non-Batch 6) interactions: ' + foreign);
+  log('Scrolling: ' + scroll + ' main frames scroll with a fixed header (' + fixed + ' fixed) · ' + inner + ' inner scroll areas in components (unchanged).');
+  const fsp = (figma.currentPage.flowStartingPoints || []).filter(s => FLOWS.some(f => f.name === s.name)).length;
+  log('Flow starting points (Batch 6): ' + fsp + ' / ' + FLOWS.length);
+  return { tagged, fsp };
+}
+async function runCheck() {
+  errCount = 0; warnCount = 0; log(VERSION + ' · read-only check');
+  const page = await guard(); if (!page) return figma.ui.postMessage({ type: 'done', ok: false });
+  await figma.setCurrentPageAsync(page);
+  log('File: OK (new graduation file). Page: OK.');
+  try {
+    const vars = await stateVars(); const have = Object.keys(NEW_VARS).filter(n => vars[n]).length; const total = Object.keys(vars).length;
+    log('Variables: ' + total + ' / 72 (48 existing + ' + have + ' / 24 Batch 6)' + (OLD_VARS.some(n => !vars[n]) ? ' · MISSING existing: ' + OLD_VARS.filter(n => !vars[n]).join(', ') : ''));
+    const prevOk = await previous(page);
+    if (have < 24) { for (const [n, [t, d]] of Object.entries(NEW_VARS)) if (!VARS[n]) VARS[n] = { id: 'pending:' + n, name: n, resolvedType: t }; log('(The 24 Batch 6 variables are checked as planned values until Build creates them.)'); }
+    const { all, missing, lsec } = await collect(page);
+    log('Launchers: ' + (lsec ? lsec.children.filter(c => /^launcher\|/.test(c.getSharedPluginData('mse', TAG))).length : 0) + ' / 9' + (lsec ? '' : ' (section not created yet)'));
+    log('QR scan line part: ' + (SETS[SCAN_SET] ? 'present · ' + scanOverlap().join(' · ') : 'not created yet'));
+    log('Interaction targets resolved: ' + all.length + (missing.length ? ' · NOT FOUND ' + missing.length + ': ' + missing.slice(0, 12).join(' | ') : ' · nothing missing'));
+    const byId = makeById(page); const res = await stepWire(all, byId, true);
+    log('Planned reactions: ' + res.total + ' on ' + res.targets + ' layers · invalid: ' + res.failed);
+    const rep = await report(page, all);
+    let current = 0, edited = 0; for (const e of all) { const t = e.node.getSharedPluginData('mse', OWN); if (!t) continue; if (!ownedSplit(e.node).ok) { edited++; continue; } try { if (JSON.parse(t).src === sig(e.build())) current++; } catch (_) {} }
+    if (rep.tagged) log('Batch 6 interactions up to date: ' + current + ' / ' + rep.tagged + (edited ? ' · edited by hand: ' + edited : ''));
+    const done = rep.tagged === all.length && current === all.length && rep.fsp === FLOWS.length && have === 24;
+    log(!(prevOk && !missing.length && !res.failed && !edited) ? 'Check found items to review (see above).' : done ? 'Check passed: Batch 6 is complete and up to date.' : 'Check passed: Batch 6 can be built.');
+  } catch (e) { log('ERROR: ' + errText(e)); }
+  figma.ui.postMessage({ type: 'done', ok: !errCount });
+}
+async function runBuild() {
+  errCount = 0; warnCount = 0; log(VERSION);
+  const page = await guard(); if (!page) return figma.ui.postMessage({ type: 'done', ok: false });
+  await figma.setCurrentPageAsync(page);
+  if (SCREEN_SECTIONS.some(n => !section(page, n))) { log('STOP: a Batch 1–5 screen section is missing. Nothing was changed.'); return figma.ui.postMessage({ type: 'done', ok: false }); }
+  try {
+    if (!(await previous(page))) { log('STOP: Batches 0–5 do not have their approved counts. Nothing was changed.'); return figma.ui.postMessage({ type: 'done', ok: false }); }
+    await stepVariables();
+    indexPage(page);
+    const sec = await stepLaunchers(page);
+    indexPage(page);
+    try { await stepScanLine(page); } catch (e) { log('ERROR QR scan line: ' + errText(e) + ' (will be retried on the next run)'); }
+    indexPage(page);
+    await probe(sec);
+    const { all, missing } = await collect(page);
+    if (missing.length) log('WARNING ' + missing.length + ' interaction target(s) not found: ' + missing.slice(0, 12).join(' | '));
+    const res = await stepWire(all, makeById(page), false);
+    log('Interactions: ' + res.done + ' layers wired, ' + res.kept + ' already up to date, ' + res.skipped + ' left unchanged, ' + res.failed + ' failed · ' + res.total + ' reactions on ' + res.targets + ' layers.');
+    await stepFlows(sec);
+    log('QR scan line: ' + scanOverlap().join(' · '));
+    const prevOk = await previous(page);
+    const vars = await stateVars(); log('Variables: ' + Object.keys(vars).length + ' / 72');
+    const rep = await report(page, all);
+    const ok = prevOk && !errCount && !missing.length && res.skipped === 0 && Object.keys(vars).length === 72 && rep.tagged === all.length && rep.fsp === FLOWS.length;
+    log(ok ? 'Batch 6 complete.' : 'Batch 6 not complete yet — ' + errCount + ' error(s), ' + warnCount + ' warning(s). Run "Build Batch 6" again; finished items are kept and not duplicated.');
+    figma.ui.postMessage({ type: 'done', ok });
+  } catch (e) { log('ERROR: ' + errText(e) + ' — finished items are kept; run again to continue.'); figma.ui.postMessage({ type: 'done', ok: false }); }
+}
+
+figma.showUI(__html__, { width: 480, height: 600 });
+figma.ui.postMessage({ type: 'version', text: VERSION });
+figma.ui.onmessage = async m => {
+  if (m.type === 'build') await runBuild();
+  else if (m.type === 'check') await runCheck();
+  else if (m.type === 'close') figma.closePlugin();
+};
