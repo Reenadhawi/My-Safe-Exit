@@ -1,0 +1,11 @@
+{
+  "name": "MSE Builder — My Safe Exit · Batch 5 v5.0",
+  "id": "mse-builder-dev-2026-b5-v50",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "networkAccess": { "allowedDomains": ["none"] }
+}
