@@ -1,0 +1,81 @@
+{
+  "project": "My Safe Exit",
+  "version": "my_safe_exit_single_floor_v1",
+  "cost_note": "Costs are Euclidean distances between normalized diagram coordinates. They are relative planning units, not measured metres.",
+  "rooms": {
+    "Bedroom 1": {
+      "room_id": "R1",
+      "x": 25.0,
+      "y": 18.0,
+      "sensor_ids": ["SD-01"],
+      "sensor_type": "Smoke"
+    },
+    "Bathroom": {
+      "room_id": "R2",
+      "x": 50.0,
+      "y": 18.0,
+      "sensor_ids": [],
+      "sensor_type": "No dedicated sensor shown"
+    },
+    "Bedroom 2": {
+      "room_id": "R3",
+      "x": 75.0,
+      "y": 18.0,
+      "sensor_ids": ["SD-02"],
+      "sensor_type": "Smoke"
+    },
+    "Hallway": {
+      "room_id": "R4",
+      "x": 50.0,
+      "y": 43.0,
+      "sensor_ids": ["SD-03"],
+      "sensor_type": "Smoke"
+    },
+    "Guest Reception Room": {
+      "room_id": "R5",
+      "x": 25.0,
+      "y": 73.0,
+      "sensor_ids": ["SD-04"],
+      "sensor_type": "Smoke"
+    },
+    "Family Living Room": {
+      "room_id": "R6",
+      "x": 50.0,
+      "y": 73.0,
+      "sensor_ids": ["SD-05"],
+      "sensor_type": "Smoke"
+    },
+    "Kitchen": {
+      "room_id": "R7",
+      "x": 75.0,
+      "y": 73.0,
+      "sensor_ids": ["HD-01", "GD-01"],
+      "sensor_type": "Heat + Gas"
+    },
+    "Exit 1": {
+      "room_id": "E1",
+      "x": 3.0,
+      "y": 43.0,
+      "sensor_ids": [],
+      "sensor_type": "Exit"
+    },
+    "Exit 2": {
+      "room_id": "E2",
+      "x": 50.0,
+      "y": 98.0,
+      "sensor_ids": [],
+      "sensor_type": "Exit"
+    }
+  },
+  "exits": ["Exit 1", "Exit 2"],
+  "edges": [
+    {"from": "Bedroom 1", "to": "Hallway", "cost": 35.3553},
+    {"from": "Bathroom", "to": "Hallway", "cost": 25.0},
+    {"from": "Bedroom 2", "to": "Hallway", "cost": 35.3553},
+    {"from": "Hallway", "to": "Guest Reception Room", "cost": 39.0512},
+    {"from": "Hallway", "to": "Family Living Room", "cost": 30.0},
+    {"from": "Hallway", "to": "Kitchen", "cost": 39.0512},
+    {"from": "Hallway", "to": "Exit 1", "cost": 47.0},
+    {"from": "Family Living Room", "to": "Exit 2", "cost": 25.0}
+  ]
+}

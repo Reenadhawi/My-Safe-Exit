@@ -1,0 +1,18 @@
+Command: python -m unittest -v
+
+test_blocked_route_uses_alternative_exit (test_astar.AStarTests) ... ok
+test_change_user_location (test_astar.AStarTests) ... ok
+test_hazardous_start_can_be_left (test_astar.AStarTests) ... ok
+test_no_route_available (test_astar.AStarTests) ... ok
+test_normal_condition (test_astar.AStarTests) ... ok
+test_room_id_compatibility (test_astar.AStarTests) ... ok
+test_route_recalculated_when_hazard_location_changes (test_astar.AStarTests) ... ok
+test_simulated_hazard_is_avoided (test_astar.AStarTests) ... ok
+test_unknown_start_is_rejected (test_astar.AStarTests) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+
+Exit code: 0
