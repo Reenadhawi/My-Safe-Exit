@@ -1,0 +1,4 @@
+# Default analyzer settings (no extra lint package, to keep dependencies minimal).
+analyzer:
+  language:
+    strict-casts: false

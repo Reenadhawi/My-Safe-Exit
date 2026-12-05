@@ -1,0 +1,75 @@
+MSE Builder — Batch 6 · v6.0 · expected logs (strict local mock of the graduation file)
+Differences you will see in Figma: node IDs (e.g. the Scan Line part ID), and 'inner scroll areas' = 49 in the real file (the mock does not model them).
+Sequence: Check (before Build) → Build → Build again (idempotent) → Check (after Build).
+
+=== run 1 check
+MSE Builder — Batch 6 · v6.0 · read-only check
+File: OK (new graduation file). Page: OK.
+Variables: 48 / 72 (48 existing + 0 / 24 Batch 6)
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+(The 24 Batch 6 variables are checked as planned values until Build creates them.)
+Launchers: 0 / 9 (section not created yet)
+QR scan line part: not created yet
+Interaction targets resolved: 1870 · nothing missing
+Planned reactions: 1904 on 1870 layers · invalid: 0
+Interaction targets with Batch 6 interactions: 0 / 1870 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 0 / 9
+Check passed: Batch 6 can be built.
+DONE true
+=== run 2 build
+MSE Builder — Batch 6 · v6.0
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 24 created, 0 already present · the 48 existing variables unchanged.
+Flow launchers: 9 built, 0 already present (section "Presentation · Flow Launchers", not part of the 62 main frames).
+QR scan line part created (9:34786): pos=top / pos=bottom, a copy of the existing line.
+EN · Join as Guest · ready: animated scan line added inside the 220×220 scanner (static line hidden, kept).
+AR · Join as Guest · ready: animated scan line added inside the 220×220 scanner (static line hidden, kept).
+Reaction check: conditionals, keys, after delay, variable-to-variable accepted.
+Interactions: 1888 layers wired, 0 already up to date, 0 left unchanged, 0 failed · 1922 reactions on 1888 layers.
+Flow starting points: 9 / 9 (other flows kept: 0).
+QR scan line: EN: no overlap with any control · AR: no overlap with any control
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 72 / 72
+Interaction targets with Batch 6 interactions: 1888 / 1888 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 9 / 9
+Batch 6 complete.
+DONE true
+=== run 3 build
+MSE Builder — Batch 6 · v6.0
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 0 created, 24 already present · the 48 existing variables unchanged.
+Flow launchers: 0 built, 9 already present (section "Presentation · Flow Launchers", not part of the 62 main frames).
+Reaction check: conditionals, keys, after delay, variable-to-variable accepted.
+Interactions: 0 layers wired, 1888 already up to date, 0 left unchanged, 0 failed · 1922 reactions on 1888 layers.
+Flow starting points: 9 / 9 (other flows kept: 0).
+QR scan line: EN: no overlap with any control · AR: no overlap with any control
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Variables: 72 / 72
+Interaction targets with Batch 6 interactions: 1888 / 1888 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 9 / 9
+Batch 6 complete.
+DONE true
+=== run 4 check
+MSE Builder — Batch 6 · v6.0 · read-only check
+File: OK (new graduation file). Page: OK.
+Variables: 72 / 72 (48 existing + 24 / 24 Batch 6)
+Main frames: 62 / 62 (Batch 1 24/24 · 2 10/10 · 3 8/8 · 4 14/14 · 5 6/6)
+Components unchanged: B1 states 56/56 · B2 parts 140/140 · B2 states 132/132 · B3 parts 66/66 · B3 states 14/14 · B4 parts 122/122 · B4 states 58/58 · B5 parts 2/2 · B5 states 10/10
+Launchers: 9 / 9
+QR scan line part: present · EN: no overlap with any control · AR: no overlap with any control
+Interaction targets resolved: 1888 · nothing missing
+Planned reactions: 1922 on 1888 layers · invalid: 0
+Interaction targets with Batch 6 interactions: 1888 / 1888 · targets that also keep other (non-Batch 6) interactions: 0
+Scrolling: 4 main frames scroll with a fixed header (4 fixed) · 0 inner scroll areas in components (unchanged).
+Flow starting points (Batch 6): 9 / 9
+Batch 6 interactions up to date: 1888 / 1888
+Check passed: Batch 6 is complete and up to date.
+DONE true

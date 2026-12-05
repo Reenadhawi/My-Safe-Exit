@@ -1,0 +1,29 @@
+name: my_safe_exit
+description: >-
+  My Safe Exit — preliminary Flutter implementation (Senior Project 1).
+  Simulated home status, location selection, fire alert, emergency mode with
+  predefined demonstration routes, and Arabic/English switching.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  # Dart 3 / Flutter 3.22 or newer (tested API surface is stable since 3.10).
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Local persistence of language, location and simulation state (no backend).
+  shared_preferences: ^2.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
