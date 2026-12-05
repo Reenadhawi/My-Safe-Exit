@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My Safe Exit — interactive prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body { margin: 0 }
+@keyframes mseIn { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes mseFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes mseFadeUp { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes mseScaleIn { from { opacity: 0; transform: scale(0.86) } to { opacity: 1; transform: none } }
+@keyframes mseSheet { from { opacity: 0; transform: translateY(28px) } to { opacity: 1; transform: none } }
+@keyframes mseDrop { from { opacity: 0; transform: translateY(-24px) } to { opacity: 1; transform: none } }
+@keyframes mseSlide { 0% { transform: translateX(-100%) } 100% { transform: translateX(200%) } }
+@keyframes mseScan { 0%, 100% { top: 22px } 50% { top: 196px } }
+@keyframes mseBlink { 0%, 100% { opacity: 1 } 50% { opacity: 0.25 } }
+@keyframes msePulseW { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.55) } 70% { box-shadow: 0 0 0 14px rgba(255,255,255,0) } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0) } }
+button, input { font-family: inherit }
+button { cursor: pointer }
+a { color: #0B5A1E } a:hover { color: #0E8A43 }
+input::placeholder { color: #98A2B3 }
+input:focus { outline: none; border-color: #0E8A43 !important; box-shadow: 0 0 0 4px rgba(14,138,67,0.14); background: #FFFFFF !important }
+button:focus-visible { outline: 3px solid rgba(14,138,67,0.45); outline-offset: 2px }
+.mse-press { transition: transform 180ms ease, filter 180ms ease, background-color 240ms ease, border-color 240ms ease }
+.mse-press:active { transform: scale(0.97); filter: brightness(0.95) }
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none }
+.mse-root * { scrollbar-width: none; }
+.mse-root *::-webkit-scrollbar { display: none; }
+</style>
+</helmet>
+<div dir="{{ dir }}" lang="{{ lang }}" style="width: 900px; height: 980px; box-sizing: border-box; background: #EEF3EF; display: flex; align-items: center; justify-content: center; gap: 44px; padding: 40px; font-family: {{ font }}; color: #102018"><div style="position: relative; width: 430px; height: 884px; flex-shrink: 0; direction: ltr"><button type="button" onClick="{{ fire }}" title="Simulation F: start fire" aria-label="Simulation F: start fire" style="position: absolute; width: 10px; border: none; padding: 0; background: #2B3832; cursor: pointer; left: -7px; top: 170px; height: 36px; border-radius: 4px 0 0 4px"></button><button type="button" onClick="{{ hall }}" title="Simulation H: hallway fire, no route" aria-label="Simulation H: hallway fire, no route" style="position: absolute; width: 10px; border: none; padding: 0; background: #2B3832; cursor: pointer; left: -7px; top: 236px; height: 62px; border-radius: 4px 0 0 4px"></button><button type="button" onClick="{{ end }}" title="Simulation N: end fire" aria-label="Simulation N: end fire" style="position: absolute; width: 10px; border: none; padding: 0; background: #2B3832; cursor: pointer; left: -7px; top: 314px; height: 62px; border-radius: 4px 0 0 4px"></button><button type="button" onClick="{{ close }}" title="Simulation X: close app" aria-label="Simulation X: close app" style="position: absolute; width: 10px; border: none; padding: 0; background: #2B3832; cursor: pointer; right: -7px; top: 250px; height: 96px; border-radius: 0 4px 4px 0"></button><button type="button" onClick="{{ guest }}" title="Simulation E: expire guest access" aria-label="Simulation E: expire guest access" style="position: absolute; width: 10px; border: none; padding: 0; background: #2B3832; cursor: pointer; right: -7px; top: 370px; height: 46px; border-radius: 0 4px 4px 0"></button><button type="button" onClick="{{ lost }}" title="Simulation D: connection lost" aria-label="Simulation D: connection lost" style="position: absolute; width: 10px; border: none; padding: 0; background: #2B3832; cursor: pointer; right: -7px; top: 430px; height: 46px; border-radius: 0 4px 4px 0"></button><div style="position: absolute; inset: 0; border-radius: 62px; background: #121C17; box-shadow: 0 30px 70px rgba(16,32,24,0.28), inset 0 0 0 2px #2B3832"></div><div style="position: absolute; left: 20px; top: 20px; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #FFFFFF"><dc-import name="MSEApp" lang="{{ lang }}" launch="{{ false }}" auto-splash="{{ true }}" first-time="{{ firstTime }}" screen="{{ screen }}" scenario="{{ scenario }}" room="{{ room }}" device="{{ device }}" cmd="{{ cmd }}" hint-size="390px,844px"></dc-import></div></div><div style="width: 330px; display: flex; flex-direction: column; gap: 16px"><div style="display: flex; flex-direction: column; gap: 4px"><div style="font-size: 12px; font-weight: 700; color: #5B6A62; letter-spacing: 0.04em; text-transform: uppercase">{{ g.start }}</div><div style="font-size: 18px; line-height: 1.35; font-weight: 800">{{ startLabel }}</div></div><div style="background: #FFFFFF; border: 1px solid #E4EBE7; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 2px rgba(16,32,24,0.05), 0 6px 20px rgba(16,32,24,0.06)"><div style="font-size: 15px; font-weight: 800">{{ g.title }}</div><div style="font-size: 12.5px; line-height: 18px; color: #5B6A62; margin-top: -6px">{{ g.sub }}</div><sc-for list="{{ rows }}" as="r" hint-placeholder-count="6"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; border-radius: 10px; border: 1.5px solid #E4EBE7; background: #F5F8F6; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #0B5A1E; flex-shrink: 0; font-family: 'Plus Jakarta Sans', sans-serif">{{ r.key }}</span><div style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-size: 13.5px; font-weight: 700; line-height: 1.35">{{ r.what }}</span><span style="font-size: 12px; color: #5B6A62">{{ r.where }}</span></div></div></sc-for><div style="font-size: 12px; line-height: 17px; color: #5B6A62; padding-top: 10px; border-top: 1px solid #E4EBE7">{{ g.hint }}</div></div><div style="background: #FFFFFF; border: 1px solid #E4EBE7; border-radius: 20px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 13.5px; font-weight: 800">{{ g.acctTitle }}</div><sc-for list="{{ accts }}" as="a" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; font-weight: 700; color: #5B6A62">{{ a.who }}</span><span dir="ltr" style="font-size: 12.5px; color: #102018; font-family: 'Plus Jakarta Sans', sans-serif; text-align: start">{{ a.id }} · {{ a.pw }}</span></div></sc-for></div><div style="font-size: 12px; line-height: 17px; color: #5B6A62">{{ g.restart }}</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang": {"editor": "enum", "options": ["en", "ar"], "default": "en"}, "start": {"editor": "enum", "options": ["first", "login", "returning", "emergency", "unknown", "noroute", "join", "guest"], "default": "first"}, "$preview": {"width": 900, "height": 980}}'>
+const STARTS = {
+  first: { firstTime: true, label: ['Main demo · first-time user', 'العرض الرئيسي · مستخدم جديد'] },
+  login: { screen: 'login', label: ['Log In · existing account', 'تسجيل الدخول · حساب موجود'] },
+  returning: { device: true, label: ['Returning user · app closed', 'مستخدم حالي · التطبيق مغلق'] },
+  emergency: { device: true, scenario: 'fire', room: 'bed2', label: ['Emergency-First · fire active, app closed', 'الطوارئ أولًا · حريق نشط والتطبيق مغلق'] },
+  unknown: { device: true, scenario: 'fire', room: 'none', label: ['Emergency-First · location unknown', 'الطوارئ أولًا · الموقع غير معروف'] },
+  noroute: { screen: 'route', scenario: 'fireHall', room: 'bed1', label: ['No Route Available · hallway fire', 'لا يوجد مسار · حريق في الممر'] },
+  join: { screen: 'setup', label: ['Join Existing Home · new member', 'الانضمام إلى منزل · عضو جديد'] },
+  guest: { screen: 'setup', label: ['Join as Guest · QR invitation', 'الانضمام كضيف · دعوة QR'] },
+};
+const LEG = {
+  en: { title: 'Presentation controls', sub: 'Academic simulation only. These are not features of the app.', hint: 'Click the phone once, then press a key, or use the matching side button.',
+    rows: [['F', 'Start fire simulation (Kitchen)', 'Left · top button'], ['H', 'Hallway fire · No Route Available', 'Left · middle button'], ['N', 'Normal state: end fire, restore connection', 'Left · lower button'],
+           ['X', 'Close app → phone screen', 'Right · side button'], ['E', 'Expire guest access', 'Right · middle button'], ['D', 'Connection lost (no updated readings)', 'Right · lower button']],
+    acctTitle: 'Demo accounts (type them in)', accts: [['Owner', 'reena@example.com', 'Reena@123'], ['Member', 'rolan@example.com', 'Rolan@123'], ['Guest', 'guest@example.com', 'Guest@123'], ['Join Home', 'ALBOGAMI-01', 'Home@2026']],
+    start: 'Starts at', restart: 'The session is kept only within this demo run. To restart a scenario, stop Play and press Play again.' },
+  ar: { title: 'أدوات العرض', sub: 'محاكاة أكاديمية فقط، وليست من وظائف التطبيق.', hint: 'انقري على الهاتف مرة، ثم اضغطي المفتاح أو الزر الجانبي المقابل.',
+    rows: [['F', 'بدء محاكاة الحريق (المطبخ)', 'يسار · الزر العلوي'], ['H', 'حريق في الممر · لا يوجد مسار', 'يسار · الزر الأوسط'], ['N', 'الحالة الطبيعية: إنهاء الحريق واستعادة الاتصال', 'يسار · الزر السفلي'],
+           ['X', 'إغلاق التطبيق ← شاشة الهاتف', 'يمين · الزر الجانبي'], ['E', 'إنهاء صلاحية الضيف', 'يمين · الزر الأوسط'], ['D', 'فقد الاتصال (لا قراءات محدثة)', 'يمين · الزر السفلي']],
+    acctTitle: 'حسابات تجريبية (تُكتب يدويًا)', accts: [['المالك', 'reena@example.com', 'Reena@123'], ['عضو', 'rolan@example.com', 'Rolan@123'], ['ضيف', 'guest@example.com', 'Guest@123'], ['الانضمام لمنزل', 'ALBOGAMI-01', 'Home@2026']],
+    start: 'نقطة البداية', restart: 'الجلسة محفوظة داخل جلسة العرض التجريبية فقط. لإعادة السيناريو، أوقفي Play ثم شغّليه من جديد.' },
+};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { cmd: null, n: 0 }; }
+  componentDidMount() {   // keys pressed anywhere on the stage (side buttons, legend) reach the phone; keys inside the phone are handled by the app itself
+    this._kd = (ev) => {
+      const t = ev.target; const tag = t && t.tagName ? t.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (t && t.closest && t.closest('.mse-root')) return;
+      const code = ev.code || ''; let k = /^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : (ev.key || '').toLowerCase();
+      const AR = { 'ب': 'f', 'ا': 'h', 'ى': 'n', 'ء': 'x', 'ث': 'e', 'ي': 'd' }; if (AR[k]) k = AR[k];
+      const map = { f: 'simFire', n: 'simEnd', h: 'simHall', x: 'simClose', e: 'simGuest', d: 'simLost' };
+      if (map[k]) { ev.preventDefault(); this.send(map[k]); }
+    };
+    try { document.addEventListener('keydown', this._kd); } catch (e) { /* no document */ }
+  }
+  componentWillUnmount() { try { document.removeEventListener('keydown', this._kd); } catch (e) { /* ignore */ } }
+  send(type) { this.setState({ cmd: { type, n: this.state.n + 1 }, n: this.state.n + 1 }); }
+  renderVals() {
+    const lang = this.props.lang === 'ar' ? 'ar' : 'en';
+    const st = STARTS[this.props.start] || STARTS.first;
+    const g = LEG[lang];
+    return {
+      lang, dir: lang === 'ar' ? 'rtl' : 'ltr',
+      font: lang === 'ar' ? "'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif" : "'Plus Jakarta Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif",
+      firstTime: !!st.firstTime, screen: st.screen || null, scenario: st.scenario || 'normal', room: st.room || null, device: !!st.device,
+      startLabel: st.label[lang === 'ar' ? 1 : 0], g, rows: g.rows.map((r) => ({ key: r[0], what: r[1], where: r[2] })), accts: g.accts.map((a) => ({ who: a[0], id: a[1], pw: a[2] })),
+      cmd: this.state.cmd,
+      fire: () => this.send('simFire'), hall: () => this.send('simHall'), end: () => this.send('simEnd'), close: () => this.send('simClose'), guest: () => this.send('simGuest'), lost: () => this.send('simLost'),
+    };
+  }
+}
+</script>
+</body>
+</html>
